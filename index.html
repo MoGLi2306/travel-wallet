@@ -100,6 +100,8 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .filters select.act{border-color:var(--brand);background:var(--brand-soft)}
 .ap-banner{display:flex;align-items:center;gap:10px;width:100%;background:var(--brand-soft);color:var(--ink);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-weight:500;text-align:right}
 .ap-banner span{flex:1}
+.cc-banner{background:var(--warn-soft);font-weight:400;font-size:14px}
+.cc-banner .small-btn{flex-shrink:0}
 .ap-banner b{color:var(--brand)}
 .rev{background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px}
 .rev .top3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
@@ -303,6 +305,7 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
   </div>
 
   <section id="tab-list">
+    <div class="ap-banner cc-banner" id="ccBanner" hidden></div>
     <button class="ap-banner" id="apBanner" hidden></button>
     <div class="search">🔍<input id="q" placeholder="חיפוש לפי תיאור או סכום" type="search"><button class="flt-btn" id="fltBtn" aria-label="סינון">סינון ▾</button></div>
     <div class="filters" id="filters" hidden></div>
@@ -817,7 +820,7 @@ function render(){
 
   if (!qaHintUser) $("#qaHint").hidden = !!t.expenses.length;
   $("#qa").placeholder = `הוספה מהירה: קפה 15 ${curName(t.local) || t.local}${others(t)[0] ? " " + others(t)[0].name + " שילם" : ""}`;
-  renderFavs(t); renderFilters(t); renderApBanner(t); renderFeed(t, st); if (typeof setSyncIcon === "function") setSyncIcon();
+  renderFavs(t); renderFilters(t); renderApBanner(t); renderCcBanner(t); renderFeed(t, st); if (typeof setSyncIcon === "function") setSyncIcon();
   if (tab === "stats") renderStats(t, st);
   if (tab === "group") renderGroup(t);
   if (tab === "map") renderMap(t);
@@ -907,6 +910,7 @@ function splitLabel(t,e){
   const forWho = among.length === t.people.length ? (among.length === 2 ? "על שנינו" : "על כולם") : "על " + among.map(p=>pname(t,p)).join(", ");
   return `${who} ${forWho}`;
 }
+var feedDays = 14;
 function renderFeed(t, st){
   const list = t.expenses.filter(e => passes(t,e));
   const rb = $("#resultBar");
@@ -920,11 +924,13 @@ function renderFeed(t, st){
   if (!list.length){ $("#feed").innerHTML = `<div class="empty">לא נמצאו הוצאות שמתאימות לסינון</div>`; return; }
   const by = {};
   list.sort((a,b) => b.date.localeCompare(a.date) || (b.createdAt||0)-(a.createdAt||0)).forEach(e => (by[e.date] = by[e.date] || []).push(e));
-  $("#feed").innerHTML = Object.entries(by).map(([d,items]) => {
+  const dayList = Object.entries(by), shown = dayList.slice(0, feedDays), rest = dayList.length - shown.length;
+  $("#feed").innerHTML = shown.map(([d,items]) => {
     const dayCost = st.perDay[d] || 0;
     const over = st.dailyBudget && dayCost > st.dailyBudget;
     return `<div class="day"><div class="day-h"><span>${heDate(d)}${d===today()?" · היום":""}</span><span class="num ${over?"over":""}" title="הוצאה יומית (כולל פריסות)">${fmt(dayCost)}</span></div><div class="list">${items.map(e => itemHTML(t,e)).join("")}</div></div>`;
-  }).join("");
+  }).join("") + (rest > 0 ? `<button class="menu-btn" id="feedMore" style="justify-content:center;margin-top:12px">הצגת ימים קודמים <small style="display:inline">(עוד ${rest})</small></button>` : "");
+  if ($("#feedMore")) $("#feedMore").onclick = () => { feedDays += 14; renderFeed(t, st); };
 }
 /* ---------- Apple Pay review: the payer sets each new payment's split in one tap ---------- */
 const apPending = t => t.expenses.filter(e => e.apNew && e.paidBy === "me");
@@ -1022,6 +1028,17 @@ function renderStats(t, st){
 
   const group = (f) => { const m = {}; st.ex.forEach(e => { const kk = f(e); if (kk) m[kk] = (m[kk]||0) + costOf(t,e); }); return Object.entries(m).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]); };
   const byCountry = group(e => e.country || t.country || "לא צוין").map(([n,v],i) => ({n,v,c:CAT_COLORS[i%CAT_COLORS.length]}));
+  // per-day cost by country: days = dates with spending there (flights and pre-paid items marked "not daily" are left out)
+  const cDays = {}; st.ex.filter(e => !e.excl).forEach(e => { const k = e.country || t.country || "לא צוין"; const o = cDays[k] = cDays[k] || {v:0, d:new Set()}; o.v += costOf(t,e); o.d.add(e.date); });
+  byCountry.forEach(r => { const o = cDays[r.n]; if (o && o.d.size) r.n = `${r.n} · ${fmt0(o.v / o.d.size)} ליום · ${o.d.size} ${o.d.size === 1 ? "יום" : "ימים"}`; });
+  // months: total and average per trip day (days without spending count too)
+  const mDays = {};
+  if (t.start){ const last = [t.end || st.now, st.now].sort()[0]; for (let d = t.start; d <= last; d = addDays(d,1)) (mDays[d.slice(0,7)] = mDays[d.slice(0,7)] || new Set()).add(d); }
+  Object.keys(st.perDay).filter(d => d <= st.now).forEach(d => (mDays[d.slice(0,7)] = mDays[d.slice(0,7)] || new Set()).add(d));
+  const mTot = {}; st.ex.forEach(e => { const k = e.date.slice(0,7); mTot[k] = (mTot[k]||0) + costOf(t,e); });
+  const mDaily = {}; Object.entries(st.perDay).forEach(([d,v]) => { const k = d.slice(0,7); mDaily[k] = (mDaily[k]||0) + v; });
+  const byMonth = Object.keys({...mTot, ...mDays}).sort().map(k => { const [y,m] = k.split("-").map(Number), nd = mDays[k] ? mDays[k].size : 0;
+    return { n:`${new Date(y, m-1, 1).toLocaleDateString("he-IL",{month:"long", year:"numeric"})}${nd ? ` · ${fmt0((mDaily[k]||0) / nd)} ליום` : ""}`, v:mTot[k] || 0, c:"#0d9488" }; }).filter(r => r.v > 0);
   const byPay = group(e => e.pay || "card").map(([id,v]) => { const p = payOf(id) || {n:id,ic:"•"}; return {n:p.ic+" "+p.n,v,c:"#0d9488"}; });
   const curT = {}; st.ex.forEach(e => { curT[e.cur] = curT[e.cur] || {a:0,h:0}; curT[e.cur].a += e.amount; curT[e.cur].h += e.hv; });
   const byCur = Object.entries(curT).sort((a,b)=>b[1].h-a[1].h).map(([c,o]) => ({n:`${c} · ${curName(c)}`, v:o.h, fmt:fmt(o.a,c), c:"#6366f1"}));
@@ -1041,6 +1058,7 @@ function renderStats(t, st){
     <div style="margin-top:8px">${barRows(catRows, st.total, true)}</div>
     ${days.length ? `<div class="sec"><span>לפי יום</span><span>${st.dailyBudget?"קו כתום = יעד יומי":""}</span></div>
       <div class="card" style="padding:6px"><div class="chart-scroll" id="dayChart"><svg width="${W}" height="${H+34}">${bl}${bars}</svg></div></div>` : ""}
+    ${byMonth.length > 1 ? `<div class="sec"><span>לפי חודש</span><span>ממוצע ליום כולל ימים בלי הוצאות</span></div>${barRows(byMonth, st.total)}` : ""}
     ${byWd.length > 1 ? `<div class="sec"><span>ממוצע לפי יום בשבוע</span></div>${barRows(byWd, sum(byWd,r=>r.v))}` : ""}
     ${byCountry.length > 1 || (byCountry[0] && byCountry[0].n !== "לא צוין") ? `<div class="sec"><span>לפי מדינה</span></div>${barRows(byCountry, st.total)}` : ""}
     <div class="sec"><span>לפי אמצעי תשלום</span></div>${barRows(byPay, st.total)}
@@ -1133,6 +1151,30 @@ function readPos(maxAge = 300000){
   });
 }
 function warmPos(){ if (locOn() && (!lastPos || Date.now() - lastPos.at > 120000)) readPos(); }
+const CC_CUR = {BR:"BRL",AR:"ARS",CL:"CLP",PE:"PEN",BO:"BOB",CO:"COP",EC:"USD",UY:"UYU",PY:"PYG",VE:"VES",MX:"MXN",GT:"GTQ",CR:"CRC",PA:"USD",
+  NI:"NIO",HN:"HNL",SV:"USD",BZ:"BZD",CU:"CUP",DO:"DOP",US:"USD",CA:"CAD",IL:"ILS",GB:"GBP",CH:"CHF",CZ:"CZK",HU:"HUF",PL:"PLN",RO:"RON",BG:"BGN",
+  TR:"TRY",GE:"GEL",AM:"AMD",DK:"DKK",SE:"SEK",NO:"NOK",IS:"ISK",TH:"THB",VN:"VND",KH:"KHR",LA:"LAK",MM:"MMK",MY:"MYR",SG:"SGD",ID:"IDR",PH:"PHP",
+  JP:"JPY",KR:"KRW",CN:"CNY",HK:"HKD",TW:"TWD",IN:"INR",LK:"LKR",NP:"NPR",AE:"AED",JO:"JOD",EG:"EGP",MA:"MAD",ZA:"ZAR",KE:"KES",TZ:"TZS",AU:"AUD",NZ:"NZD",
+  DE:"EUR",FR:"EUR",IT:"EUR",ES:"EUR",PT:"EUR",NL:"EUR",BE:"EUR",AT:"EUR",GR:"EUR",CY:"EUR",IE:"EUR",HR:"EUR",FI:"EUR",SK:"EUR",SI:"EUR",EE:"EUR",LV:"EUR",LT:"EUR",LU:"EUR",MT:"EUR",ME:"EUR"};
+function onPlace(e, info){
+  const t = S.trips.find(x => x.expenses.includes(e)); if (!t || !info || !info.c) return;
+  // the expense's country follows where it really happened (unless it was set by hand)
+  if ((!e.country || e.country === t.country) && e.country !== info.c){ e.country = info.c; e.updatedAt = Date.now(); save(); }
+  const cur = CC_CUR[info.cc];
+  t.ccSeen = t.ccSeen || {};
+  if (!cur || t.ccSeen[info.cc] || (t.local === cur && t.country === info.c)) return;
+  if (t.local === cur){ t.ccSeen[info.cc] = 1; save(); return; }
+  t.ccAsk = {cc:info.cc, c:info.c, cur}; save(); render();
+}
+function renderCcBanner(t){
+  const b = $("#ccBanner"), a = t.ccAsk;
+  b.hidden = !a; if (!a) return;
+  b.innerHTML = `<span>🌍 נראה שהגעת ל${esc(a.c)}. לעבור למטבע <b>${esc(curName(a.cur))}</b>?</span>
+    <button class="small-btn" id="ccYes">החלפה</button><button class="small-btn alt" id="ccNo" aria-label="לא עכשיו">✕</button>`;
+  $("#ccYes").onclick = () => { t.local = a.cur; t.country = a.c; t.ccSeen = t.ccSeen || {}; t.ccSeen[a.cc] = 1; delete t.ccAsk; touchMeta(t); save(); fillCurSelects(); render();
+    toast(`✓ מעכשיו ההוצאות ב${curName(a.cur)}, ובמדינה ${a.c}`); };
+  $("#ccNo").onclick = () => { t.ccSeen = t.ccSeen || {}; t.ccSeen[a.cc] = 1; delete t.ccAsk; save(); render(); };
+}
 async function autoLoc(e){
   // only for expenses dated today: the phone's position says nothing about yesterday's dinner
   if (!locOn() || !e || e.loc || e.type !== "expense" || e.date !== today()) return;
@@ -1140,19 +1182,27 @@ async function autoLoc(e){
   if (!p || e.loc) return;
   e.loc = {lat:p.lat, lng:p.lng}; e.updatedAt = Date.now(); save();
   if (tab === "map") render();
+  geoGet(e.loc).then(info => onPlace(e, info));
 }
 
 /* ---------- place names (OpenStreetMap, only the point is sent; cached on the device) ---------- */
 const placeKey = l => (Math.round(l.lat * 50) / 50).toFixed(2) + "," + (Math.round(l.lng * 50) / 50).toFixed(2); // ~2 km cells
-let geoQ = [], geoBusy = false;
+let geoQ = [], geoBusy = false; const geoWait = {};
+const placeObj = k => { const v = S.places && S.places[k]; return v && typeof v === "object" ? v : null; };
 function placeName(l){
-  const k = placeKey(l);
-  if (S.places && S.places[k]) return S.places[k];
+  const k = placeKey(l), v = placeObj(k);
+  if (v) return v.n;
   if (!geoQ.includes(k)) geoQ.push(k);
   runGeo(); return null;
 }
+function geoGet(l){ // → {n: city, c: country (Hebrew), cc: ISO code} or null
+  const k = placeKey(l), v = placeObj(k);
+  if (v) return Promise.resolve(v);
+  return new Promise(res => { (geoWait[k] = geoWait[k] || []).push(res); if (!geoQ.includes(k)) geoQ.push(k); runGeo(); });
+}
 async function runGeo(){
-  if (geoBusy || !geoQ.length || !navigator.onLine) return;
+  if (!navigator.onLine){ Object.keys(geoWait).forEach(w => { geoWait[w].forEach(f => f(null)); delete geoWait[w]; }); geoQ = []; return; }
+  if (geoBusy || !geoQ.length) return;
   geoBusy = true; let got = false;
   while (geoQ.length){
     const k = geoQ.shift(), [lat, lng] = k.split(",");
@@ -1160,9 +1210,11 @@ async function runGeo(){
       const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=he&lat=${lat}&lon=${lng}`)).json();
       const a = j.address || {};
       S.places = S.places || {};
-      S.places[k] = a.city || a.town || a.village || a.municipality || a.city_district || a.county || a.state || a.country || "מקום לא ידוע";
+      S.places[k] = { n: a.city || a.town || a.village || a.municipality || a.city_district || a.county || a.state || a.country || "מקום לא ידוע",
+        c: a.country || "", cc: (a.country_code || "").toUpperCase() };
       got = true;
-    } catch(e){ break; }
+      (geoWait[k] || []).forEach(f => f(S.places[k])); delete geoWait[k];
+    } catch(e){ Object.keys(geoWait).forEach(w => { geoWait[w].forEach(f => f(null)); delete geoWait[w]; }); geoQ = []; break; }
     await new Promise(r => setTimeout(r, 1100)); // OpenStreetMap asks for at most one request per second
   }
   geoBusy = false;
@@ -1960,6 +2012,7 @@ async function pullTrip(t){
           cur:money.cur, amount:money.amount, rate, hv:r2(money.amount*rate), paidBy:by, among:[by], splitMode:"equal", paid:"paid", due:"", pay:"apple",
           days:1, excl:false, country:t.country||"", notes:`נוסף אוטומטית מ-Apple Pay${val("card") ? " · " + val("card") : ""}`, ap:true, loc:apLoc, apNew: others(t).length > 0 });
         changed = true;
+        if (apLoc){ const ne = t.expenses.at(-1); geoGet(apLoc).then(info => onPlace(ne, info)); }
       }
     }
     await fsReq("DELETE", `trips/${P}/inbox/${did}`).catch(()=>{});
