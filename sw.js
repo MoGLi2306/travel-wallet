@@ -1,5 +1,5 @@
 // Offline support: cache the app shell, serve it when there is no network.
-const CACHE = "travel-wallet-v3";
+const CACHE = "travel-wallet-v4";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", e => {

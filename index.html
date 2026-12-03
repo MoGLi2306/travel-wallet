@@ -1650,27 +1650,34 @@ function metaIn(t, m, u){
   });
   t.metaU = u;
 }
-const wr = (path, obj, u) => ({ update:{ name:FSNAME(path), fields:{ j:{stringValue:JSON.stringify(obj)}, u:{integerValue:String(u)} } } });
+// s = server time of the write; pulls ask only for docs with s >= last seen (keeps reads tiny on the free tier)
+const wr = (path, obj, u) => ({ update:{ name:FSNAME(path), fields:{ j:{stringValue:JSON.stringify(obj)}, u:{integerValue:String(u)} } },
+  updateTransforms:[{ fieldPath:"s", setToServerValue:"REQUEST_TIME" }] });
 async function pushTrip(t){
   const s = t.sync, started = Date.now(), since = s.pushedAt || 0, writes = [];
-  if ((t.metaU||0) > since || !since) writes.push(wr(`trips/${s.key}`, metaOut(t), t.metaU || started));
+  if ((t.metaU||0) >= since || !since) writes.push(wr(`trips/${s.key}`, metaOut(t), t.metaU || started));
   const out = idMap(t,"out");
-  t.expenses.filter(e => (e.updatedAt||e.createdAt||0) > since || !since).forEach(e => { const c = mapExp(e,out); c.photo = false;
+  t.expenses.filter(e => (e.updatedAt||e.createdAt||0) >= since || !since).forEach(e => { const c = mapExp(e,out); c.photo = false;
     writes.push(wr(`trips/${s.key}/x/${e.id}`, c, e.updatedAt || e.createdAt || started)); });
   (t.tomb||[]).forEach(id => writes.push(wr(`trips/${s.key}/x/${id}`, {deleted:true}, started)));
   for (let i = 0; i < writes.length; i += 400) await fsReq("POST", `${FSBASE()}:commit`, {writes:writes.slice(i,i+400)});
   s.pushedAt = started; t.tomb = [];
   return writes.length;
 }
+// "…:05.12Z" and "…:05.123456Z" must compare correctly as text: pad the fraction to 9 digits
+const normTs = v => String(v).replace(/(\d{2}:\d{2}:\d{2})(?:\.(\d+))?Z$/, (m, hms, f) => `${hms}.${(f||"").padEnd(9,"0")}Z`);
 async function pullTrip(t){
   const s = t.sync; let changed = false;
   const meta = await fsReq("GET", `trips/${s.key}`);
   if (meta && meta.fields){ const u = +meta.fields.u.integerValue; if (u > (t.metaU||0)){ metaIn(t, JSON.parse(meta.fields.j.stringValue), u); changed = true; } }
   const inMap = idMap(t,"in");
-  let token = "";
-  do {
-    const r = await fsReq("GET", `trips/${s.key}/x?pageSize=300${token ? "&pageToken=" + encodeURIComponent(token) : ""}`);
-    ((r && r.documents) || []).forEach(d => {
+  const q = { structuredQuery:{ from:[{collectionId:"x"}], orderBy:[{field:{fieldPath:"s"}}] } };
+  if (s.lastS) q.structuredQuery.where = { fieldFilter:{ field:{fieldPath:"s"}, op:"GREATER_THAN_OR_EQUAL", value:{timestampValue:s.lastS} } };
+  const res = await fsReq("POST", `${FSBASE()}/trips/${s.key}:runQuery`, q);
+  const docs = (res || []).map(x => x.document).filter(Boolean);
+  {
+    docs.forEach(d => {
+      if (d.fields.s && d.fields.s.timestampValue){ const ts = normTs(d.fields.s.timestampValue); if (!s.lastS || ts > normTs(s.lastS)) s.lastS = ts; }
       const id = d.name.split("/").pop(), u = +d.fields.u.integerValue, data = JSON.parse(d.fields.j.stringValue);
       const i = t.expenses.findIndex(x => x.id === id);
       if (data.deleted){ if (i >= 0 && (t.expenses[i].updatedAt||0) <= u){ t.expenses.splice(i,1); changed = true; } return; }
@@ -1679,8 +1686,7 @@ async function pullTrip(t){
       if (i < 0){ t.expenses.push(e); changed = true; }
       else if (u > (t.expenses[i].updatedAt||0)){ e.photo = t.expenses[i].photo; t.expenses[i] = e; changed = true; }
     });
-    token = r && r.nextPageToken;
-  } while (token);
+  }
   // Apple Pay inbox → expenses (id derived from the inbox doc, so two phones never double-add)
   const ib = await fsReq("GET", `trips/${s.key}/inbox?pageSize=100`);
   for (const d of ((ib && ib.documents) || [])){
