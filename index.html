@@ -1650,16 +1650,43 @@ function metaIn(t, m, u){
   });
   t.metaU = u;
 }
+/* End-to-end encryption. The trip key (in the join link, never sent to the server) yields two unrelated values:
+   path = SHA-256("tw-path:"+key) → the document address in the cloud (also what the Apple Pay Shortcut knows)
+   ck   = SHA-256("tw-enc:"+key)  → AES-256-GCM key; only the phones that have the link can read the data.
+   The server stores only ciphertext (field c), plus the edit time (u) and server time (s) needed for syncing. */
+const TE = new TextEncoder(), TD = new TextDecoder(), tcCache = {};
+const b64 = a => { let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function tc(t){
+  const key = t.sync.key;
+  if (!tcCache[key]){
+    const h = async s => new Uint8Array(await crypto.subtle.digest("SHA-256", TE.encode(s)));
+    const path = Array.from((await h("tw-path:" + key)).slice(0,16), b => b.toString(16).padStart(2,"0")).join("");
+    const ck = await crypto.subtle.importKey("raw", await h("tw-enc:" + key), "AES-GCM", false, ["encrypt","decrypt"]);
+    tcCache[key] = {path, ck};
+  }
+  t.sync.path = tcCache[key].path;
+  return tcCache[key];
+}
+async function seal(ck, obj, id){ // id is bound in, so a ciphertext cannot be moved to another document
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv, additionalData:TE.encode(id)}, ck, TE.encode(JSON.stringify(obj))));
+  const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); return b64(all);
+}
+async function unseal(ck, s, id){
+  try { const a = unb64(s); return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:"AES-GCM", iv:a.slice(0,12), additionalData:TE.encode(id)}, ck, a.slice(12)))); }
+  catch(e){ return null; } // wrong key or tampered: ignore
+}
 // s = server time of the write; pulls ask only for docs with s >= last seen (keeps reads tiny on the free tier)
-const wr = (path, obj, u) => ({ update:{ name:FSNAME(path), fields:{ j:{stringValue:JSON.stringify(obj)}, u:{integerValue:String(u)} } },
+const wr = async (ck, path, id, obj, u) => ({ update:{ name:FSNAME(path), fields:{ c:{stringValue:await seal(ck, obj, id)}, u:{integerValue:String(u)} } },
   updateTransforms:[{ fieldPath:"s", setToServerValue:"REQUEST_TIME" }] });
 async function pushTrip(t){
-  const s = t.sync, started = Date.now(), since = s.pushedAt || 0, writes = [];
-  if ((t.metaU||0) >= since || !since) writes.push(wr(`trips/${s.key}`, metaOut(t), t.metaU || started));
+  const s = t.sync, started = Date.now(), since = s.pushedAt || 0, writes = [], {path:P, ck} = await tc(t);
+  if ((t.metaU||0) >= since || !since) writes.push(await wr(ck, `trips/${P}`, "meta", metaOut(t), t.metaU || started));
   const out = idMap(t,"out");
-  t.expenses.filter(e => (e.updatedAt||e.createdAt||0) >= since || !since).forEach(e => { const c = mapExp(e,out); c.photo = false;
-    writes.push(wr(`trips/${s.key}/x/${e.id}`, c, e.updatedAt || e.createdAt || started)); });
-  (t.tomb||[]).forEach(id => writes.push(wr(`trips/${s.key}/x/${id}`, {deleted:true}, started)));
+  for (const e of t.expenses.filter(e => (e.updatedAt||e.createdAt||0) >= since || !since)){ const c = mapExp(e,out); c.photo = false;
+    writes.push(await wr(ck, `trips/${P}/x/${e.id}`, e.id, c, e.updatedAt || e.createdAt || started)); }
+  for (const id of (t.tomb||[])) writes.push(await wr(ck, `trips/${P}/x/${id}`, id, {deleted:true}, started));
   for (let i = 0; i < writes.length; i += 400) await fsReq("POST", `${FSBASE()}:commit`, {writes:writes.slice(i,i+400)});
   s.pushedAt = started; t.tomb = [];
   return writes.length;
@@ -1667,28 +1694,30 @@ async function pushTrip(t){
 // "…:05.12Z" and "…:05.123456Z" must compare correctly as text: pad the fraction to 9 digits
 const normTs = v => String(v).replace(/(\d{2}:\d{2}:\d{2})(?:\.(\d+))?Z$/, (m, hms, f) => `${hms}.${(f||"").padEnd(9,"0")}Z`);
 async function pullTrip(t){
-  const s = t.sync; let changed = false;
-  const meta = await fsReq("GET", `trips/${s.key}`);
-  if (meta && meta.fields){ const u = +meta.fields.u.integerValue; if (u > (t.metaU||0)){ metaIn(t, JSON.parse(meta.fields.j.stringValue), u); changed = true; } }
+  const s = t.sync; let changed = false; const {path:P, ck} = await tc(t);
+  const meta = await fsReq("GET", `trips/${P}`);
+  if (meta && meta.fields && meta.fields.c){ const u = +meta.fields.u.integerValue;
+    if (u > (t.metaU||0)){ const m = await unseal(ck, meta.fields.c.stringValue, "meta"); if (m){ metaIn(t, m, u); changed = true; } } }
   const inMap = idMap(t,"in");
   const q = { structuredQuery:{ from:[{collectionId:"x"}], orderBy:[{field:{fieldPath:"s"}}] } };
   if (s.lastS) q.structuredQuery.where = { fieldFilter:{ field:{fieldPath:"s"}, op:"GREATER_THAN_OR_EQUAL", value:{timestampValue:s.lastS} } };
-  const res = await fsReq("POST", `${FSBASE()}/trips/${s.key}:runQuery`, q);
+  const res = await fsReq("POST", `${FSBASE()}/trips/${P}:runQuery`, q);
   const docs = (res || []).map(x => x.document).filter(Boolean);
   {
-    docs.forEach(d => {
+    for (const d of docs){
       if (d.fields.s && d.fields.s.timestampValue){ const ts = normTs(d.fields.s.timestampValue); if (!s.lastS || ts > normTs(s.lastS)) s.lastS = ts; }
-      const id = d.name.split("/").pop(), u = +d.fields.u.integerValue, data = JSON.parse(d.fields.j.stringValue);
+      const id = d.name.split("/").pop(), u = +d.fields.u.integerValue, data = d.fields.c ? await unseal(ck, d.fields.c.stringValue, id) : null;
+      if (!data) continue;
       const i = t.expenses.findIndex(x => x.id === id);
-      if (data.deleted){ if (i >= 0 && (t.expenses[i].updatedAt||0) <= u){ t.expenses.splice(i,1); changed = true; } return; }
-      if ((t.tomb||[]).includes(id)) return;
+      if (data.deleted){ if (i >= 0 && (t.expenses[i].updatedAt||0) <= u){ t.expenses.splice(i,1); changed = true; } continue; }
+      if ((t.tomb||[]).includes(id)) continue;
       const e = mapExp(data, inMap); e.id = id; e.updatedAt = u;
       if (i < 0){ t.expenses.push(e); changed = true; }
       else if (u > (t.expenses[i].updatedAt||0)){ e.photo = t.expenses[i].photo; t.expenses[i] = e; changed = true; }
-    });
+    }
   }
   // Apple Pay inbox → expenses (id derived from the inbox doc, so two phones never double-add)
-  const ib = await fsReq("GET", `trips/${s.key}/inbox?pageSize=100`);
+  const ib = await fsReq("GET", `trips/${P}/inbox?pageSize=100`);
   for (const d of ((ib && ib.documents) || [])){
     const did = d.name.split("/").pop(), id = "ap_" + did, f = d.fields || {};
     const val = k => (f[k] && (f[k].stringValue ?? f[k].doubleValue ?? f[k].integerValue)) ?? "";
@@ -1704,7 +1733,7 @@ async function pullTrip(t){
         changed = true;
       }
     }
-    await fsReq("DELETE", `trips/${s.key}/inbox/${did}`).catch(()=>{});
+    await fsReq("DELETE", `trips/${P}/inbox/${did}`).catch(()=>{});
   }
   s.pulledAt = Date.now();
   return changed;
@@ -1769,7 +1798,7 @@ function renderSync(){
       <br>• כל מי שבטיול רואה ומוסיף הוצאות מהטלפון שלו, והכל מתעדכן אצל כולם
       <br>• אפשר לחבר Apple Pay כך שכל תשלום ייכנס לבד
       <br>• הנתונים לא הולכים לאיבוד אם הטלפון מתחלף
-      <br><span class="note" style="margin:0">מי שיש לו את קישור ההצטרפות יכול לראות את הטיול. תמונות קבלות נשארות רק במכשיר.</span></div>
+      <br><span class="note" style="margin:0">🔒 הכל מוצפן בטלפון לפני שהוא יוצא ממנו. רק מי שיש לו את קישור ההצטרפות יכול לקרוא את הטיול – גם לא השרת. אל תפרסם את הקישור בקבוצות. תמונות קבלות נשארות רק במכשיר.</span></div>
       <div class="field"><label>השם שלך (כך יראו אותך החברים)</label><input id="syName" value="${esc(S.myName||"")}" placeholder="השם שלך"></div>
       <button class="primary" id="syOn">☁️ הפעלת סנכרון לטיול הזה</button>`;
     $("#syOn").onclick = async () => {
@@ -1801,7 +1830,8 @@ async function handleJoin(){
   if (!syncReady()){ toast("הסנכרון לא מוגדר באפליקציה"); return; }
   $("#joinBody").innerHTML = `<div class="empty">טוען את הטיול…</div>`; openSheet("#joinSheet");
   let meta;
-  try { const d = await fsReq("GET", `trips/${key}`); if (!d) throw new Error("הטיול לא נמצא"); meta = JSON.parse(d.fields.j.stringValue); }
+  try { const {path, ck} = await tc({sync:{key}}); const d = await fsReq("GET", `trips/${path}`); if (!d || !d.fields.c) throw new Error("הטיול לא נמצא");
+    meta = await unseal(ck, d.fields.c.stringValue, "meta"); if (!meta) throw new Error("הקישור לא תקין"); }
   catch(e){ $("#joinBody").innerHTML = `<div class="empty">לא הצלחתי לטעון את הטיול<br><small>${esc(e.message)}</small></div>`; return; }
   $("#joinTitle").textContent = `הצטרפות ל"${meta.name}"`;
   $("#joinBody").innerHTML = `<div class="note">מי אתה ברשימה?</div><div class="chips">${meta.people.map(p => `<button class="chip" data-who="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
@@ -1820,8 +1850,8 @@ async function handleJoin(){
 }
 
 /* ---------- Apple Pay via iPhone Shortcuts ---------- */
-function openApplePay(){
-  const t = trip(), url = `${FSBASE()}/trips/${t.sync.key}/inbox?key=${CFG.apiKey}`;
+async function openApplePay(){
+  const t = trip(), {path:P} = await tc(t), url = `${FSBASE()}/trips/${P}/inbox?key=${CFG.apiKey}`;
   const body = `{"fields":{"amount":{"stringValue":"AMOUNT"},"merchant":{"stringValue":"MERCHANT"},"card":{"stringValue":"CARD"},"by":{"stringValue":"${t.sync.selfId}"}}}`;
   $("#apBody").innerHTML = `
     <div class="note" style="line-height:1.6">מגדירים פעם אחת באפליקציית <b>קיצורים</b> באייפון. מאותו רגע כל תשלום ב-Apple Pay (בהצמדה לקופה) נשלח לטיול "<b>${esc(t.name)}</b>" ונכנס לרשימה עם הסימון 🍏, על שמך. אחר כך אפשר לפתוח ולשנות חלוקה.</div>
@@ -1836,12 +1866,13 @@ function openApplePay(){
     </div>
     <div class="row2"><button class="primary" id="apCopyBody" style="margin:0">📋 העתק תבנית</button><button class="primary" id="apCopyUrl" style="margin:0">📋 העתק כתובת</button></div>
     <button class="menu-btn" id="apTest" style="margin-top:8px">🧪<span>בדיקה: שליחת תשלום ניסיון<small>מדמה תשלום של R$ 12.50 ב-"Test Café" – יופיע ברשימה ואפשר למחוק</small></span></button>
+    <div class="note">🔒 הכתובת הזו מאפשרת רק לשלוח תשלומים לטיול – היא לא מאפשרת לקרוא את ההוצאות. האפליקציה לא מקבלת שום גישה ל-Apple Pay או לכרטיס: נשלחים רק סכום, שם העסק ושם הכרטיס.</div>
     <div class="note">כל משתתף מגדיר את זה בטלפון שלו – התבנית שלו כוללת את השם שלו. אפל מפעילה את זה רק על תשלום בהצמדה (לא על קניות באינטרנט), ולפעמים זה מתעכב – כדאי להשוות לפירוט האשראי מדי פעם.</div>`;
   const copy = async (txt, what) => { try { await navigator.clipboard.writeText(txt); toast(`${what} הועתקה ✓`); } catch(e){ prompt("העתק:", txt); } };
   $("#apCopyBody").onclick = () => copy(body, "התבנית");
   $("#apCopyUrl").onclick = () => copy(url, "הכתובת");
   $("#apTest").onclick = async () => {
-    try { await fsReq("POST", `trips/${t.sync.key}/inbox`, JSON.parse(body.replace("AMOUNT","R$ 12,50").replace("MERCHANT","Test Café").replace("CARD","Test"))); await syncAll(); closeSheets(); toast("🍏 תשלום הניסיון התקבל ונוסף לרשימה"); }
+    try { await fsReq("POST", `trips/${P}/inbox`, JSON.parse(body.replace("AMOUNT","R$ 12,50").replace("MERCHANT","Test Café").replace("CARD","Test"))); await syncAll(); closeSheets(); toast("🍏 תשלום הניסיון התקבל ונוסף לרשימה"); }
     catch(e){ toast("הבדיקה נכשלה: " + e.message); }
   };
   openSheet("#apSheet");
