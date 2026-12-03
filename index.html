@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="ארנק טיולים">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>ארנק טיולים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -34,15 +35,15 @@ a{color:var(--brand)}
 .num{direction:ltr;unicode-bidi:isolate;display:inline-block}
 
 /* header */
-header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 74px;border-radius:0 0 28px 28px}
+header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 60px;border-radius:0 0 28px 28px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .trip-select{background:rgba(255,255,255,.15);border:0;color:#fff;padding:9px 12px;border-radius:12px;font-weight:500;max-width:44%;appearance:none}
 .trip-select option{color:#000}
 .hbtns{display:flex;gap:6px}
 .icon-btn{background:rgba(255,255,255,.15);width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:17px}
-.hero{margin-top:20px}
+.hero{margin-top:14px}
 .hero small{opacity:.8;font-size:13px}
-.hero .big{font-size:42px;font-weight:700;letter-spacing:-1px;margin:2px 0}
+.hero .big{font-size:38px;font-weight:700;letter-spacing:-1px;margin:2px 0}
 .hero .sub{opacity:.88;font-size:14px}
 .bar{height:8px;background:rgba(255,255,255,.2);border-radius:8px;margin-top:14px;overflow:hidden;position:relative}
 .bar>i{display:block;height:100%;background:#5eead4;border-radius:8px;transition:width .4s}
@@ -51,7 +52,15 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .days-line{display:flex;justify-content:space-between;font-size:12px;opacity:.75;margin-top:6px}
 
 /* cards */
-.cards{margin-top:-54px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cards{margin-top:-44px;display:grid;grid-template-columns:1fr;gap:8px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);padding:10px 4px}
+.strip .st{padding:0 6px;border-inline-start:1px solid var(--line);min-width:0}
+.strip .st:first-child{border:0}
+.strip .lbl{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .val{font-size:16px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.strip .hint{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .st.clickable:active{opacity:.6}
+.card.wide.slim{padding:8px 12px}
 .card{background:var(--card);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
 .card .lbl{font-size:12px;color:var(--muted)}
 .card .val{font-size:21px;font-weight:700;margin-top:2px}
@@ -66,6 +75,7 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .qa input{flex:1;border:0;outline:none;background:none;padding:8px;font-size:15px;min-width:0}
 .qa button{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px}
 .qa .go{background:var(--brand);color:#fff}
+.qa .help{width:30px;color:var(--muted);font-weight:700;font-size:15px}
 .qa .mic.rec{background:var(--bad);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
 .qa-hint{font-size:11.5px;color:var(--muted);margin:5px 6px 0}
@@ -82,10 +92,19 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 /* feed */
 .search{display:flex;gap:6px;align-items:center;background:var(--card);border-radius:14px;padding:4px 10px;box-shadow:var(--shadow)}
 .search input{flex:1;border:0;outline:none;background:none;padding:8px 2px;min-width:0}
+.flt-btn{font-size:13px;color:var(--muted);padding:6px 8px;border-radius:10px;white-space:nowrap}
+.flt-btn.on{background:var(--brand-soft);color:var(--brand);font-weight:500}
 .filters{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
 .filters select,.filters input{background:var(--chip);border:1.5px solid var(--line);border-radius:20px;padding:6px 10px;font-size:13px;flex-shrink:0;outline:none}
 .filters select.act{border-color:var(--brand);background:var(--brand-soft)}
+.ap-banner{display:flex;align-items:center;gap:10px;width:100%;background:var(--brand-soft);color:var(--ink);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-weight:500;text-align:right}
+.ap-banner span{flex:1}
+.ap-banner b{color:var(--brand)}
+.rev{background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px}
+.rev .top3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.rev .sub3{font-size:12px;color:var(--muted);margin-top:2px}
+.rev .chips{margin:8px 0 0}
 .result-bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);padding:6px 4px}
 .result-bar button{color:var(--brand);font-size:13px}
 .day{margin-top:12px}
@@ -154,7 +173,13 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .amount-in{display:flex;gap:8px;background:var(--card);border-radius:16px;padding:10px 12px;align-items:center}
 .amount-in input{flex:1;border:0;font-size:34px;font-weight:700;outline:none;min-width:0;background:none;direction:ltr;text-align:right}
 .amount-in select{border:0;background:var(--soft);border-radius:10px;padding:8px;font-weight:700;max-width:110px}
-.ops{display:flex;gap:6px;margin-top:6px;direction:ltr}
+.ops{display:flex;gap:6px;margin:4px 0 8px;direction:ltr}
+.more{margin:6px 0 4px}
+.more>summary{list-style:none;cursor:pointer;background:var(--card);border-radius:14px;padding:12px;font-weight:500;font-size:14px;margin-bottom:8px}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::before{content:"＋ ";color:var(--brand)}
+.more[open]>summary::before{content:"− "}
+.more>summary small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
 .ops button{flex:1;background:var(--card);border-radius:10px;padding:6px 0;font-size:18px;font-weight:500;color:var(--muted)}
 .ops button.eq{color:var(--brand)}
 .conv{font-size:13px;color:var(--muted);margin:6px 4px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:22px;flex-wrap:wrap}
@@ -164,6 +189,8 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
 .field input,.field select,.field textarea{width:100%;border:0;outline:none;background:none;font-size:16px}
 .field textarea{resize:vertical;min-height:44px}
+.field select.flash{animation:flash .9s}
+@keyframes flash{0%,60%{background:var(--brand-soft)}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .chip{padding:7px 11px;border-radius:20px;background:var(--chip);font-size:14px;border:1.5px solid transparent}
 .chip.on{border-color:var(--brand);background:var(--brand-soft)}
@@ -240,19 +267,22 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 
 <main class="wrap">
   <div class="cards">
-    <div class="card"><div class="lbl" id="c1l">נשאר להיום</div><div class="val num" id="c1">0</div><div class="hint" id="c1h"></div></div>
-    <div class="card"><div class="lbl">ממוצע ליום</div><div class="val num" id="c2">0</div><div class="hint" id="c2h"></div></div>
-    <div class="card clickable" id="balCard"><div class="lbl" id="c3l">יתרה בקבוצה</div><div class="val num" id="c3">0</div><div class="hint" id="c3h"></div></div>
-    <div class="card clickable" id="unpaidCard"><div class="lbl">טרם ירד מהחשבון</div><div class="val num" id="c4">0</div><div class="hint" id="c4h"></div></div>
-    <div class="card wide" id="cashCard" hidden><div style="font-size:24px">💵</div><div style="flex:1"><div class="lbl">מזומן בארנק</div><div class="cash-list" id="cashList"></div></div><button class="small-btn alt" id="cashAdd">＋ משיכה</button></div>
+    <div class="card strip">
+      <div class="st"><div class="lbl" id="c1l">נשאר להיום</div><div class="val num" id="c1">0</div><div class="hint" id="c1h"></div></div>
+      <div class="st"><div class="lbl">ממוצע ליום</div><div class="val num" id="c2">0</div><div class="hint" id="c2h"></div></div>
+      <div class="st clickable" id="balCard"><div class="lbl" id="c3l">יתרה בקבוצה</div><div class="val num" id="c3">0</div><div class="hint" id="c3h"></div></div>
+      <div class="st clickable" id="unpaidCard"><div class="lbl">טרם ירד</div><div class="val num" id="c4">0</div><div class="hint" id="c4h"></div></div>
+    </div>
+    <div class="card wide slim" id="cashCard" hidden><div style="font-size:24px">💵</div><div style="flex:1"><div class="lbl">מזומן בארנק</div><div class="cash-list" id="cashList"></div></div><button class="small-btn alt" id="cashAdd">＋ משיכה</button></div>
   </div>
 
   <div class="qa">
     <input id="qa" placeholder="הוספה מהירה: קפה 15 יורו" enterkeyhint="send" autocomplete="off">
     <button class="mic" id="qaMic" title="הקלטה קולית" aria-label="הקלטה קולית" hidden>🎙️</button>
+    <button class="help" id="qaHelp" aria-label="מה אפשר לכתוב">?</button>
     <button class="go" id="qaGo" aria-label="הוספה">➤</button>
   </div>
-  <div class="qa-hint">אפשר לכתוב: סכום, מטבע, "חצי חצי", "על שנינו", "[שם] שילם", "[שם] החזיר", "משכתי", "אתמול", "לא שולם", "במזומן"</div>
+  <div class="qa-hint" id="qaHint" hidden>אפשר לכתוב: סכום, מטבע, "חצי חצי", "על שנינו", "[שם] שילם", "[שם] החזיר", "משכתי", "אתמול", "לא שולם", "במזומן"</div>
   <div class="favs" id="favs" hidden></div>
 
   <div class="tabs" role="tablist">
@@ -263,8 +293,9 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
   </div>
 
   <section id="tab-list">
-    <div class="search">🔍<input id="q" placeholder="חיפוש לפי תיאור, הערה או סכום" type="search"></div>
-    <div class="filters" id="filters"></div>
+    <button class="ap-banner" id="apBanner" hidden></button>
+    <div class="search">🔍<input id="q" placeholder="חיפוש לפי תיאור או סכום" type="search"><button class="flt-btn" id="fltBtn" aria-label="סינון">סינון ▾</button></div>
+    <div class="filters" id="filters" hidden></div>
     <div class="result-bar" id="resultBar" hidden></div>
     <div id="feed"></div>
   </section>
@@ -285,9 +316,7 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
     <input id="fAmount" type="text" inputmode="decimal" placeholder="0" autocomplete="off" aria-label="סכום">
     <select id="fCur" aria-label="מטבע"></select>
   </div>
-  <div class="ops" id="fOps"><button>+</button><button>−</button><button>×</button><button>÷</button><button class="eq">=</button></div>
   <div class="conv" id="fConv"></div>
-  <div class="chips sm" id="fTipWrap"><span class="note" style="margin:0;align-self:center">טיפ / שירות:</span></div>
 
   <div id="trOnly" hidden>
     <div class="row2">
@@ -306,18 +335,8 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
     <div class="chips" id="fCats"></div>
   </div>
 
-  <div class="row2">
-    <div class="field"><label>תאריך</label><input id="fDate" type="date"></div>
-    <div class="field" id="fDaysWrap"><label>פריסה על פני ימים</label><input id="fDays" type="number" min="1" max="365" inputmode="numeric"></div>
-  </div>
 
   <div id="expOnly2">
-    <div class="lbl2">אמצעי תשלום</div>
-    <div class="chips" id="fPay"></div>
-    <div class="row2">
-      <div class="field"><label>מצב חיוב</label><select id="fPaid"><option value="paid">ירד / שולם</option><option value="unpaid">טרם ירד</option></select></div>
-      <div class="field" id="fDueWrap"><label>יורד בתאריך</label><input id="fDue" type="date"></div>
-    </div>
     <div id="groupBox">
       <div class="lbl2">חלוקה מהירה</div>
       <div class="chips" id="fPresets"></div>
@@ -329,6 +348,19 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
       <div class="pv-box" id="fSplitVals" hidden></div>
       <div class="note" id="fShareNote"></div>
     </div>
+    <div class="lbl2">אמצעי תשלום</div>
+    <div class="chips" id="fPay"></div>
+  </div>
+  <div class="field"><label>תאריך</label><input id="fDate" type="date"></div>
+  <details class="more" id="fMore"><summary>עוד אפשרויות <small>טיפ, מחשבון, פריסה, חיוב עתידי, תמונה, הערות</small></summary>
+  <div class="ops" id="fOps"><button>+</button><button>−</button><button>×</button><button>÷</button><button class="eq">=</button></div>
+  <div class="chips sm" id="fTipWrap"><span class="note" style="margin:0;align-self:center">טיפ / שירות:</span></div>
+  <div id="expOnly3">
+    <div class="field" id="fDaysWrap"><label>פריסה על פני ימים <small>(לינה של כמה לילות, כרטיס שבועי)</small></label><input id="fDays" type="number" min="1" max="365" inputmode="numeric"></div>
+    <div class="row2">
+      <div class="field"><label>מצב חיוב</label><select id="fPaid"><option value="paid">ירד / שולם</option><option value="unpaid">טרם ירד</option></select></div>
+      <div class="field" id="fDueWrap"><label>יורד בתאריך</label><input id="fDue" type="date"></div>
+    </div>
     <div class="field"><label>מדינה</label><input id="fCountry" list="countryList" placeholder="ברזיל"></div>
     <label class="check"><input type="checkbox" id="fExcl"><span>לא לכלול בממוצע היומי<small>לטיסות ולהזמנות מראש: נספרות בסה"כ, לא בהוצאה היומית</small></span></label>
     <div class="att">
@@ -338,8 +370,8 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
     <input type="file" id="fPhoto" accept="image/*" hidden>
     <div class="photo-prev" id="fPhotoPrev" hidden><img alt="תמונה מצורפת"><button class="x" id="fPhotoDel" aria-label="הסרת תמונה">✕</button><button class="scan" id="fScan">🔎 זיהוי סכום מהקבלה</button></div>
   </div>
-
   <div class="field"><label>הערות <small>(קישורים נפתחים, **מודגש**)</small></label><textarea id="fNotes" rows="2" placeholder="אופציונלי"></textarea></div>
+  </details>
   <button class="primary" id="saveExp">שמירה</button>
   <button class="ghost" id="delExp" hidden>מחיקה</button>
 </div>
@@ -436,6 +468,15 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
   <div class="grab"></div>
   <h2>🍏 הוספה אוטומטית מ-Apple Pay</h2>
   <div id="apBody"></div>
+</div>
+
+<!-- ===== Apple Pay review ===== -->
+<div class="sheet" id="apRevSheet" role="dialog" aria-label="תשלומי Apple Pay חדשים">
+  <div class="grab"></div>
+  <h2>🍏 תשלומים חדשים</h2>
+  <div class="note">על מה היה כל תשלום? לחיצה אחת קובעת את החלוקה.</div>
+  <div id="apRevList"></div>
+  <button class="ghost" id="apRevAll" style="color:var(--muted)">כל השאר – שלי בלבד</button>
 </div>
 
 <div class="toast" id="toast"><span></span><button hidden></button></div>
@@ -712,6 +753,7 @@ function fillCurSelects(){
 let tab = "list";
 const F = { q:"", period:"all", from:"", to:"", cat:"", person:"", pay:"" };
 
+const fmt0 = (v, c) => fmt(Math.round(v), c); // the stats strip has room for whole numbers only
 function render(){
   const t = trip(), st = stats(t);
   $("#tripSel").innerHTML = S.trips.map(x => `<option value="${x.id}" ${x.id===t.id?"selected":""}>${esc(x.name)}</option>`).join("") + `<option value="__new">＋ טיול חדש…</option>`;
@@ -735,35 +777,36 @@ function render(){
     const pre = st.now < t.start;
     $("#c1l").textContent = pre ? "תקציב יומי" : "נשאר להיום";
     const v = pre ? (t.budget - st.total) / st.tdays : st.leftToday;
-    $("#c1").textContent = fmt(v); $("#c1").className = "val num " + (v < 0 ? "neg" : "pos");
-    $("#c1h").textContent = pre ? `אחרי מה ששולם מראש` : `הוצאת היום ${fmt(st.todaySpent)}`;
+    $("#c1").textContent = fmt0(v); $("#c1").className = "val num " + (v < 0 ? "neg" : "pos");
+    $("#c1h").textContent = pre ? `אחרי תשלום מראש` : `היום ${fmt0(st.todaySpent)}`;
   } else {
-    $("#c1l").textContent = "היום"; $("#c1").textContent = fmt(st.todaySpent); $("#c1").className = "val num";
-    $("#c1h").textContent = st.tdays ? (st.now > t.end ? "הטיול הסתיים" : "") : "הגדר תאריכים ותקציב";
+    $("#c1l").textContent = "היום"; $("#c1").textContent = fmt0(st.todaySpent); $("#c1").className = "val num";
+    $("#c1h").textContent = st.tdays ? (st.now > t.end ? "הטיול הסתיים" : "") : "";
   }
-  $("#c2").textContent = fmt(st.avg);
+  $("#c2").textContent = fmt0(st.avg);
   $("#c2").className = "val num " + (st.dailyBudget ? (st.avg > st.dailyBudget ? "neg" : "pos") : "");
-  $("#c2h").textContent = st.dailyBudget ? `יעד ${fmt(st.dailyBudget)} ליום` : st.elapsed ? `${st.elapsed} ימים` : "מחושב בימי הטיול";
+  $("#c2h").textContent = st.dailyBudget ? `יעד ${fmt0(st.dailyBudget)}` : st.elapsed ? `${st.elapsed} ימים` : "";
 
   const b = balances(t), me = b.me || 0;
   if (others(t).length){
     const one = others(t).length === 1 ? others(t)[0].name : "";
-    $("#c3l").textContent = Math.abs(me) < .01 ? "יתרה בקבוצה" : me > 0 ? (one ? `${one} חייב לי` : "חייבים לי") : (one ? `אני חייב ל${one}` : "אני חייב");
-    $("#c3").textContent = fmt(Math.abs(me)); $("#c3").className = "val num " + (me > .01 ? "pos" : me < -.01 ? "neg" : "");
-    $("#c3h").textContent = Math.abs(me) < .01 ? "מאוזנים 🤝" : "לחץ לסגירת חשבון";
-  } else { $("#c3l").textContent = "הקבוצה"; $("#c3").textContent = "רק אני"; $("#c3").className = "val"; $("#c3h").textContent = "הוסף חברים לחלוקה"; }
+    $("#c3l").textContent = Math.abs(me) < .01 ? "יתרה בקבוצה" : me > 0 ? (one ? `${one} חייב לי` : "חייבים לי") : (one ? `חייב ל${one}` : "אני חייב");
+    $("#c3").textContent = fmt0(Math.abs(me)); $("#c3").className = "val num " + (me > .01 ? "pos" : me < -.01 ? "neg" : "");
+    $("#c3h").textContent = Math.abs(me) < .01 ? "מאוזנים 🤝" : "לסגירה ←";
+  } else { $("#c3l").textContent = "הקבוצה"; $("#c3").textContent = "רק אני"; $("#c3").className = "val"; $("#c3h").textContent = ""; }
 
   const unpaid = t.expenses.filter(e => isExp(e) && e.paid === "unpaid");
-  $("#c4").textContent = fmt(sum(unpaid, e => sh(e).paid.me || 0));
+  $("#c4").textContent = fmt0(sum(unpaid, e => sh(e).paid.me || 0));
   const nextDue = unpaid.map(e => e.due).filter(Boolean).sort()[0];
-  $("#c4h").textContent = unpaid.length ? `${unpaid.length} חיובים${nextDue ? " · הבא " + heDate(nextDue,{day:"numeric",month:"numeric"}) : ""}` : "הכל ירד ✓";
+  $("#c4h").textContent = unpaid.length ? `${unpaid.length} חיובים` : "הכל ירד ✓";
 
   const cash = cashBalances(t);
   $("#cashCard").hidden = !cash;
   if (cash) $("#cashList").innerHTML = Object.entries(cash).map(([c,v]) => `<b class="num ${v < 0 ? "neg" : ""}">${fmt(v,c)}</b>`).join("");
 
+  if (!qaHintUser) $("#qaHint").hidden = !!t.expenses.length;
   $("#qa").placeholder = `הוספה מהירה: קפה 15 ${curName(t.local) || t.local}${others(t)[0] ? " " + others(t)[0].name + " שילם" : ""}`;
-  renderFavs(t); renderFilters(t); renderFeed(t, st); if (typeof setSyncIcon === "function") setSyncIcon();
+  renderFavs(t); renderFilters(t); renderApBanner(t); renderFeed(t, st); if (typeof setSyncIcon === "function") setSyncIcon();
   if (tab === "stats") renderStats(t, st);
   if (tab === "group") renderGroup(t);
   if (tab === "map") renderMap(t);
@@ -806,8 +849,15 @@ function renderFilters(t){
   $("#flCat").onchange = e => { F.cat = e.target.value; render(); };
   if ($("#flPerson")) $("#flPerson").onchange = e => { F.person = e.target.value; render(); };
   $("#flPay").onchange = e => { F.pay = e.target.value; render(); };
+  syncFiltersUI();
 }
 function filtersActive(){ return F.q || F.period !== "all" || F.cat || F.person || F.pay; }
+var fltOpen = false;
+function syncFiltersUI(){ const n = [F.period !== "all", F.cat, F.person, F.pay].filter(Boolean).length;
+  $("#filters").hidden = !(fltOpen || n); $("#fltBtn").classList.toggle("on", fltOpen || !!n); $("#fltBtn").textContent = n ? `סינון (${n})` : fltOpen ? "סינון ▴" : "סינון ▾"; }
+$("#fltBtn").onclick = () => { fltOpen = !fltOpen; syncFiltersUI(); };
+var qaHintUser = false;
+$("#qaHelp").onclick = () => { qaHintUser = true; $("#qaHint").hidden = !$("#qaHint").hidden; };
 function passes(t,e){
   const now = today();
   if (F.period === "today" && e.date !== now) return false;
@@ -865,6 +915,40 @@ function renderFeed(t, st){
     return `<div class="day"><div class="day-h"><span>${heDate(d)}${d===today()?" · היום":""}</span><span class="num ${over?"over":""}" title="הוצאה יומית (כולל פריסות)">${fmt(dayCost)}</span></div><div class="list">${items.map(e => itemHTML(t,e)).join("")}</div></div>`;
   }).join("");
 }
+/* ---------- Apple Pay review: the payer sets each new payment's split in one tap ---------- */
+const apPending = t => t.expenses.filter(e => e.apNew && e.paidBy === "me");
+function renderApBanner(t){
+  const n = apPending(t).length, b = $("#apBanner");
+  b.hidden = !n; if (!n) return;
+  b.innerHTML = `<span>🍏 ${n === 1 ? "תשלום חדש" : n + " תשלומים חדשים"} מ-Apple Pay</span><b>לסידור ←</b>`;
+}
+$("#apBanner").onclick = () => { renderApReview(); openSheet("#apRevSheet"); };
+function apDone(e, among){
+  if (among) Object.assign(e, { among, splitMode:"equal", splitV:null });
+  e.apNew = false; e.updatedAt = Date.now();
+}
+function renderApReview(){
+  const t = trip(), list = apPending(t), os = others(t);
+  if (!list.length){ closeSheets(); toast("✓ כל התשלומים מסודרים"); return; }
+  const everyone = t.people.map(p => p.id);
+  $("#apRevList").innerHTML = list.map(e => `<div class="rev" data-id="${e.id}">
+    <div class="top3"><b>${catOf(t,e.cat).ic} ${esc(e.desc)}</b><b class="num">${fmt(e.amount,e.cur)}</b></div>
+    <div class="sub3">${heDate(e.date)} · ${esc(e.cat)}${e.cur !== t.home ? ` · <span class="num">${fmt(e.hv)}</span>` : ""}</div>
+    <div class="chips sm">
+      <button class="chip" data-a="me">רק שלי</button>
+      <button class="chip" data-a="all">${os.length === 1 ? "חצי חצי" : "על כולם"}</button>
+      ${os.length === 1 ? `<button class="chip" data-a="${os[0].id}">של ${esc(os[0].name)}</button>` : ""}
+      <button class="chip add" data-a="edit">עריכה…</button>
+    </div></div>`).join("");
+  $$("#apRevList [data-a]").forEach(b => b.onclick = () => {
+    const e = t.expenses.find(x => x.id === b.closest(".rev").dataset.id), a = b.dataset.a; if (!e) return;
+    if (a === "edit"){ apDone(e); save(); render(); openExp(e); return; }
+    apDone(e, a === "me" ? ["me"] : a === "all" ? everyone : [a]); save(); render();
+    renderApReview();
+  });
+}
+$("#apRevAll").onclick = () => { const t = trip(); apPending(t).forEach(e => apDone(e)); save(); render(); closeSheets(); };
+
 function itemHTML(t,e){
   if (e.type === "transfer"){
     return `<div class="item" data-id="${e.id}"><div class="ic" style="background:#16a34a22">💸</div>
@@ -1060,6 +1144,7 @@ function openExp(e, preset){
   $("#fDays").value = D.days || 1; $("#fPaid").value = D.paid || "paid"; $("#fDue").value = D.due || ""; $("#fCountry").value = D.country || "";
   $("#fExcl").checked = !!D.excl; $("#fNotes").value = D.notes || ""; $("#fFee").value = "";
   $("#delExp").hidden = !e;
+  $("#fMore").open = !!(e && (e.tip || (e.days||1) > 1 || e.paid === "unpaid" || e.notes || e.photo || e.excl || (e.country && e.country !== t.country)));
   drawForm();
   if (e && e.photo) idb.get(e.id).then(u => { if (u && D && editing === e){ D.photoData = u; showPhoto(u); } }).catch(()=>{});
   else showPhoto(null);
@@ -1070,7 +1155,7 @@ function drawForm(){
   const t = trip(), ty = D.type, exp = ty === "expense";
   $$("#fType button").forEach(b => b.classList.toggle("on", b.dataset.v === ty));
   $("#trOnly").hidden = ty !== "transfer"; $("#cashOnly").hidden = ty !== "cash";
-  $("#expOnly").hidden = !exp; $("#expOnly2").hidden = !exp; $("#fDaysWrap").hidden = !exp; $("#fTipWrap").hidden = !exp;
+  $("#expOnly").hidden = !exp; $("#expOnly2").hidden = !exp; $("#expOnly3").hidden = !exp; $("#fDaysWrap").hidden = !exp; $("#fTipWrap").hidden = !exp;
   $("#fDueWrap").style.visibility = D.paid === "unpaid" ? "visible" : "hidden";
   $("#fTipWrap").innerHTML = `<span class="note" style="margin:0;align-self:center">טיפ / שירות:</span>` + [0,10,12,15,20].map(p => `<button class="chip ${D.tip===p?"on":""}" data-tip="${p}">${p ? p + "%" : "בלי"}</button>`).join("");
   if (ty === "transfer"){
@@ -1381,9 +1466,22 @@ $("#cvUse").onclick = () => { const v = evalAmount($("#cvA").value), c = $("#cvA
 $("#convBtn").onclick = openConv;
 
 /* ================= trips ================= */
+const COUNTRY_CUR = {"ישראל":"ILS","ברזיל":"BRL","ארגנטינה":"ARS","צ'ילה":"CLP","פרו":"PEN","קולומביה":"COP","מקסיקו":"MXN","ארצות הברית":"USD","קנדה":"CAD",
+  "תאילנד":"THB","וייטנאם":"VND","יפן":"JPY","הודו":"INR","סרי לנקה":"LKR","פיליפינים":"PHP","אינדונזיה":"IDR","בריטניה":"GBP","צרפת":"EUR","איטליה":"EUR",
+  "ספרד":"EUR","פורטוגל":"EUR","גרמניה":"EUR","הולנד":"EUR","יוון":"EUR","קפריסין":"EUR","טורקיה":"TRY","גאורגיה":"GEL","הונגריה":"HUF","צ'כיה":"CZK",
+  "פולין":"PLN","רומניה":"RON","אוסטריה":"EUR","שווייץ":"CHF","איחוד האמירויות":"AED","מרוקו":"MAD","מצרים":"EGP","ירדן":"JOD","אוסטרליה":"AUD",
+  "ניו זילנד":"NZD","דרום אפריקה":"ZAR","קוסטה ריקה":"CRC","קובה":"CUP","סין":"CNY","הונג קונג":"HKD","סינגפור":"SGD","מלזיה":"MYR","קוריאה":"KRW",
+  "דרום קוריאה":"KRW","איסלנד":"ISK","דנמרק":"DKK","שוודיה":"SEK","נורווגיה":"NOK","בולגריה":"BGN","אירלנד":"EUR","בלגיה":"EUR","קרואטיה":"EUR","מונטנגרו":"EUR"};
+let localTouched = false;
+$("#tLocal").addEventListener("change", () => { localTouched = true; });
+$("#tCountry").addEventListener("input", () => {
+  const c = COUNTRY_CUR[$("#tCountry").value.trim()], sel = $("#tLocal");
+  if (!c || localTouched || ![...sel.options].some(o => o.value === c)) return;
+  if (sel.value !== c){ sel.value = c; sel.classList.add("flash"); setTimeout(() => sel.classList.remove("flash"), 900); }
+});
 let editingTrip = null;
 function openTrip(t){
-  editingTrip = t || null;
+  editingTrip = t || null; localTouched = false;
   fillCurSelects();
   $("#tripTitle").textContent = t ? "הגדרות הטיול" : "טיול חדש";
   $("#tName").value = t ? t.name : ""; $("#tStart").value = t ? t.start : ""; $("#tEnd").value = t ? t.end : "";
@@ -1729,7 +1827,7 @@ async function pullTrip(t){
         const rate = money.cur === t.home ? 1 : rateTo(money.cur, t.home), merchant = String(val("merchant")).trim();
         t.expenses.push({ id, type:"expense", createdAt:Date.now(), updatedAt:Date.now(), date:when, desc:merchant || "Apple Pay", cat:guessMerchant(t, merchant),
           cur:money.cur, amount:money.amount, rate, hv:r2(money.amount*rate), paidBy:by, among:[by], splitMode:"equal", paid:"paid", due:"", pay:"apple",
-          days:1, excl:false, country:t.country||"", notes:`נוסף אוטומטית מ-Apple Pay${val("card") ? " · " + val("card") : ""}`, ap:true });
+          days:1, excl:false, country:t.country||"", notes:`נוסף אוטומטית מ-Apple Pay${val("card") ? " · " + val("card") : ""}`, ap:true, apNew: others(t).length > 0 });
         changed = true;
       }
     }
@@ -1807,14 +1905,28 @@ function renderSync(){
       save(); renderSync(); await syncAll(true); renderSync(); };
     return;
   }
-  el.innerHTML = `<div class="card" style="margin-bottom:8px"><div class="lbl">מצב</div><div style="font-weight:500;margin-top:2px">${syncing ? "🔄 מסנכרן…" : syncErr ? "⚠️ " + esc(syncErr) : "✅ מסונכרן"}</div>
+  const keyCard = `<div class="card keycard" style="margin-bottom:8px">
+      <div style="font-weight:700;margin-bottom:4px">🔑 שמור את קישור הטיול</div>
+      <div style="font-size:13.5px;line-height:1.6">הקישור הוא גם המפתח שפותח את ההצפנה. אם הטלפון יאבד – פותחים אותו בטלפון חדש, בוחרים את השם שלך, והכל חוזר.
+      <b>בלי הקישור אי אפשר לשחזר את הטיול</b> – גם לא אנחנו. שמור אותו ב-Notes / בהודעה לעצמך, ואל תפרסם אותו בקבוצות.</div>
+      <div class="row2" style="margin-top:10px"><button class="small-btn" id="syKeyCopy">📋 העתקה</button><button class="small-btn" id="syKeyShare">📤 שליחה לעצמי</button></div>
+      ${t.sync.saved ? "" : `<button class="small-btn alt" id="syKeyOk" style="width:100%;margin-top:8px">שמרתי ✓</button>`}</div>`;
+  el.innerHTML = (t.sync.saved ? "" : keyCard) + `<div class="card" style="margin-bottom:8px"><div class="lbl">מצב</div><div style="font-weight:500;margin-top:2px">${syncing ? "🔄 מסנכרן…" : syncErr ? "⚠️ " + esc(syncErr) : "✅ מסונכרן"}</div>
       <div class="hint">${lastSync ? "סנכרון אחרון " + new Date(lastSync).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}) : ""} · ${t.people.length} משתתפים</div></div>
     <button class="menu-btn" id="syInvite">🤝<span>הזמנת חבר לטיול<small>שולח קישור – החבר פותח, בוחר מי הוא, ומתחיל להוסיף</small></span></button>
     <button class="menu-btn" id="syAp">🍏<span>חיבור Apple Pay<small>כל תשלום באייפון / שעון נכנס לבד</small></span></button>
     <button class="menu-btn" id="syNow">🔄<span>סנכרון עכשיו</span></button>
+    ${t.sync.saved ? `<button class="menu-btn" id="syKey">🔑<span>קישור הטיול (לשחזור)<small>פותחים אותו בטלפון חדש כדי לקבל את הטיול בחזרה</small></span></button>` : ""}
     <button class="menu-btn" id="syOff">⛔<span>ניתוק המכשיר הזה מהסנכרון<small>הטיול נשאר במכשיר ובענן, רק מפסיק להתעדכן כאן</small></span></button>`;
   $("#syInvite").onclick = () => shareText(`הצטרף לטיול "${t.name}" בארנק טיולים 👇\n${joinLink(t)}`);
   $("#syNow").onclick = () => syncAll(true);
+  const keyCopy = async () => { try { await navigator.clipboard.writeText(joinLink(t)); toast("הקישור הועתק ✓"); } catch(e){ prompt("העתק:", joinLink(t)); } };
+  if ($("#syKeyCopy")){
+    $("#syKeyCopy").onclick = keyCopy;
+    $("#syKeyShare").onclick = () => shareText(`🔑 קישור שחזור לטיול "${t.name}" (ארנק טיולים) – לא לשתף:\n${joinLink(t)}`);
+  }
+  if ($("#syKeyOk")) $("#syKeyOk").onclick = () => { t.sync.saved = true; save(); renderSync(); toast("👍 מעולה"); };
+  if ($("#syKey")) $("#syKey").onclick = () => { delete t.sync.saved; save(); renderSync(); };
   $("#syAp").onclick = openApplePay;
   $("#syOff").onclick = () => { if (!confirm("לנתק את המכשיר הזה מהסנכרון של הטיול?")) return; delete t.sync; save(); setSyncIcon(); renderSync(); };
 }
