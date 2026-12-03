@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f4f1ea; --card:#fff; --ink:#1c2422; --muted:#6b7570; --line:#ebe6db; --soft:#efeadf; --chip:#fff;
+  --bg:#eef2f1; --card:#fff; --ink:#1c2422; --muted:#66726e; --line:#e1e8e6; --soft:#e7edeb; --chip:#fff;
   --brand:#0f766e; --brand-soft:#ccfbf1; --good:#15803d; --bad:#dc2626; --warn:#b45309; --warn-soft:#fef3c7;
   --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05); --radius:18px;
 }
@@ -85,9 +85,9 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .favs button:active{background:var(--brand-soft)}
 
 /* tabs */
-.tabs{display:flex;gap:4px;margin:16px 0 10px;background:var(--soft);padding:4px;border-radius:14px;position:sticky;top:6px;z-index:4}
-.tabs button{flex:1;padding:9px 4px;border-radius:11px;font-weight:500;color:var(--muted);font-size:14px}
-.tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tabs{display:flex;gap:0;margin:16px 0 10px;background:var(--bg);padding:2px 0 0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4}
+.tabs button{flex:1;padding:11px 4px 10px;font-weight:500;color:var(--muted);font-size:15px;border-bottom:2.5px solid transparent;margin-bottom:-1px;border-radius:0}
+.tabs button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--brand)}
 
 /* feed */
 .search{display:flex;gap:6px;align-items:center;background:var(--card);border-radius:14px;padding:4px 10px;box-shadow:var(--shadow)}
@@ -252,6 +252,12 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .toast span{white-space:pre-line}
 .toast.show{transform:translate(-50%,0)}
 .toast button{color:#5eead4;font-weight:700;white-space:nowrap}
+.icon-btn{position:relative}
+.icon-btn svg{width:21px;height:21px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn[data-s]::after{content:"";position:absolute;top:7px;inset-inline-end:7px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #0f766e}
+.icon-btn[data-s=ok]::after{background:#4ade80}
+.icon-btn[data-s=err]::after{background:#f87171}
+.icon-btn[data-s=busy]::after{background:#fde047;animation:pulse 1s infinite}
 </style>
 </head>
 <body>
@@ -261,10 +267,10 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
     <div class="top">
       <select class="trip-select" id="tripSel" aria-label="בחירת טיול"></select>
       <div class="hbtns">
-        <button class="icon-btn" id="syncBtn" title="סנכרון ושיתוף" aria-label="סנכרון ושיתוף">☁️</button>
-        <button class="icon-btn" id="convBtn" title="ממיר מטבעות" aria-label="ממיר מטבעות">💱</button>
-        <button class="icon-btn" id="editTripBtn" title="הגדרות הטיול" aria-label="הגדרות הטיול">✏️</button>
-        <button class="icon-btn" id="menuBtn" title="תפריט" aria-label="תפריט">☰</button>
+        <button class="icon-btn" id="syncBtn" title="סנכרון ושיתוף" aria-label="סנכרון ושיתוף"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.56A6.2 6.2 0 0 0 5.9 9.7 4.4 4.4 0 0 0 7 18.5z"/></svg></button>
+        <button class="icon-btn" id="convBtn" title="ממיר מטבעות" aria-label="ממיר מטבעות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14.5l-3.5-3.5M20 15.5H5.5l3.5 3.5"/></svg></button>
+        <button class="icon-btn" id="editTripBtn" title="הגדרות הטיול" aria-label="הגדרות הטיול"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
+        <button class="icon-btn" id="menuBtn" title="תפריט" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
     <div class="hero">
@@ -487,7 +493,7 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 <!-- ===== Apple Pay review ===== -->
 <div class="sheet" id="apRevSheet" role="dialog" aria-label="תשלומי Apple Pay חדשים">
   <div class="grab"></div>
-  <h2>🍏 תשלומים חדשים</h2>
+  <h2>תשלומי Apple Pay חדשים</h2>
   <div class="note">על מה היה כל תשלום? לחיצה אחת קובעת את החלוקה.</div>
   <div id="apRevList"></div>
   <button class="ghost" id="apRevAll" style="color:var(--muted)">כל השאר – שלי בלבד</button>
@@ -782,10 +788,10 @@ function render(){
     const mark = bar.querySelector("b");
     if (st.tdays && st.elapsed){ mark.hidden = false; mark.style.insetInlineStart = (st.elapsed / st.tdays * 100) + "%"; } else mark.hidden = true;
     $("#heroSub").textContent = pct > 100 ? `חריגה של ${fmt(st.total - t.budget)} מעל התקציב (${fmt(t.budget)})`
-      : `נשארו ${fmt(t.budget - st.total)} מתוך ${fmt(t.budget)} · ${Math.round(pct)}%`;
-  } else { bar.hidden = true; $("#heroSub").textContent = "לא הוגדר תקציב · לחץ ✏️ כדי להגדיר"; }
+      : `נשארו ${fmt(t.budget - st.total)} מתוך ${fmt(t.budget)} (${Math.round(pct)}% נוצל)`;
+  } else { bar.hidden = true; $("#heroSub").textContent = "עוד לא הוגדר תקציב. אפשר לקבוע אותו בעיפרון למעלה"; }
   $("#daysLine").innerHTML = st.tdays
-    ? `<span>${heDate(t.start,{day:"numeric",month:"short"})} – ${heDate(t.end,{day:"numeric",month:"short",year:"numeric"})}</span><span>${st.now < t.start ? `עוד ${dayDiff(st.now,t.start)} ימים לטיול ✈️` : st.inTrip ? `יום ${st.elapsed} מתוך ${st.tdays}` : "הטיול הסתיים"}</span>` : "";
+    ? `<span>${heDate(t.start,{day:"numeric",month:"short"})} – ${heDate(t.end,{day:"numeric",month:"short",year:"numeric"})}</span><span>${st.now < t.start ? `עוד ${dayDiff(st.now,t.start)} ימים לטיול` : st.inTrip ? `יום ${st.elapsed} מתוך ${st.tdays}` : "הטיול הסתיים"}</span>` : "";
 
   if (st.leftToday !== null){
     const pre = st.now < t.start;
@@ -806,7 +812,7 @@ function render(){
     const one = others(t).length === 1 ? others(t)[0].name : "";
     $("#c3l").textContent = Math.abs(me) < .01 ? "יתרה בקבוצה" : me > 0 ? (one ? `${one} חייב לי` : "חייבים לי") : (one ? `חייב ל${one}` : "אני חייב");
     $("#c3").textContent = fmt0(Math.abs(me)); $("#c3").className = "val num " + (me > .01 ? "pos" : me < -.01 ? "neg" : "");
-    $("#c3h").textContent = Math.abs(me) < .01 ? "מאוזנים 🤝" : "לסגירה ←";
+    $("#c3h").textContent = Math.abs(me) < .01 ? "אתם מאוזנים" : "לסגירת חשבון";
   } else { $("#c3l").textContent = "הקבוצה"; $("#c3").textContent = "רק אני"; $("#c3").className = "val"; $("#c3h").textContent = ""; }
 
   const unpaid = t.expenses.filter(e => isExp(e) && e.paid === "unpaid");
@@ -937,7 +943,7 @@ const apPending = t => t.expenses.filter(e => e.apNew && e.paidBy === "me");
 function renderApBanner(t){
   const n = apPending(t).length, b = $("#apBanner");
   b.hidden = !n; if (!n) return;
-  b.innerHTML = `<span>🍏 ${n === 1 ? "תשלום חדש" : n + " תשלומים חדשים"} מ-Apple Pay</span><b>לסידור ←</b>`;
+  b.innerHTML = `<span>${n === 1 ? "תשלום Apple Pay אחד מחכה לחלוקה" : n + " תשלומי Apple Pay מחכים לחלוקה"}</span><b>לחלוקה</b>`;
 }
 $("#apBanner").onclick = () => { renderApReview(); openSheet("#apRevSheet"); };
 function apDone(e, among){
@@ -978,7 +984,7 @@ function itemHTML(t,e){
       <div class="amt"><b class="num">+${fmt(e.amount,e.cur)}</b>${e.cur!==t.home?`<span class="num">≈ ${fmt(e.hv)}</span>`:""}</div></div>`;
   }
   const C = catOf(t,e.cat), P = payOf(e.pay);
-  const meta = [P ? P.ic : "", others(t).length ? esc(splitLabel(t,e)) : "", e.days > 1 ? `÷${e.days} ימים` : "", e.tip ? `טיפ ${e.tip}%` : "", e.country && e.country !== t.country ? esc(e.country) : "", e.loc ? "📍" : "", e.photo ? "📎" : ""].filter(Boolean).join(" · ");
+  const meta = [others(t).length ? esc(splitLabel(t,e)) : "", P ? (P.id === "apple" ? "Apple Pay" : P.n) : "", e.days > 1 ? `מחולק ל-${e.days} ימים` : "", e.tip ? `טיפ ${e.tip}%` : "", e.country && e.country !== t.country ? esc(e.country) : "", e.photo ? "יש קבלה" : ""].filter(Boolean).join(", ");
   const mine = sh(e).share.me || 0;
   return `<div class="item" data-id="${e.id}"><div class="ic" style="background:${C.c}22">${C.ic}</div>
     <div class="mid"><div class="t">${esc(e.desc || e.cat)}${e.paid==="unpaid"?`<span class="tag">טרם ירד${e.due?" · "+heDate(e.due,{day:"numeric",month:"numeric"}):""}</span>`:""}${e.excl?`<span class="tag g">לא בממוצע</span>`:""}</div>
@@ -1169,7 +1175,7 @@ function onPlace(e, info){
 function renderCcBanner(t){
   const b = $("#ccBanner"), a = t.ccAsk;
   b.hidden = !a; if (!a) return;
-  b.innerHTML = `<span>🌍 נראה שהגעת ל${esc(a.c)}. לעבור למטבע <b>${esc(curName(a.cur))}</b>?</span>
+  b.innerHTML = `<span>נראה שהגעת ל${esc(a.c)}. לעבור למטבע <b>${esc(curName(a.cur))}</b>?</span>
     <button class="small-btn" id="ccYes">החלפה</button><button class="small-btn alt" id="ccNo" aria-label="לא עכשיו">✕</button>`;
   $("#ccYes").onclick = () => { t.local = a.cur; t.country = a.c; t.ccSeen = t.ccSeen || {}; t.ccSeen[a.cc] = 1; delete t.ccAsk; touchMeta(t); save(); fillCurSelects(); render();
     toast(`✓ מעכשיו ההוצאות ב${curName(a.cur)}, ובמדינה ${a.c}`); };
@@ -2068,7 +2074,7 @@ async function syncAll(manual){
 function scheduleSync(){ if (!syncReady() || !S.trips.some(t => t.sync)) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, 1500); }
 function setSyncIcon(){
   const t = trip(), b = $("#syncBtn");
-  b.textContent = !t.sync ? "☁️" : syncing ? "🔄" : syncErr ? "⚠️" : "✅";
+  if (t.sync) b.dataset.s = syncing ? "busy" : syncErr ? "err" : "ok"; else delete b.dataset.s;
   b.title = !t.sync ? "סנכרון ושיתוף" : syncErr ? "בעיית סנכרון: " + syncErr : "מסונכרן";
 }
 function joinLink(t){ return location.origin + location.pathname + "#join=" + t.sync.key; }
