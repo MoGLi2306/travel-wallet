@@ -153,7 +153,17 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .add-row{display:flex;gap:6px;margin-top:8px}
 .add-row input{flex:1;background:var(--card);border:0;border-radius:12px;padding:11px 12px;outline:none;box-shadow:var(--shadow)}
 
-#map{height:62vh;border-radius:var(--radius);overflow:hidden;background:var(--soft)}
+#map{height:46vh;border-radius:var(--radius);overflow:hidden;background:var(--soft)}
+#mapCats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 8px}
+#mapCats::-webkit-scrollbar{display:none}
+#mapCats .chip{flex-shrink:0}
+.mc-wrap{background:none;border:0}
+.mc{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:rgba(15,118,110,.9);color:#fff;font:700 12px Rubik,system-ui,sans-serif;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);line-height:1.1;text-align:center}
+.mc small{display:block;font-weight:400;font-size:10px;opacity:.85}
+.place{cursor:pointer}
+.place .pd{font-size:12px;color:var(--muted)}
+.place-tag{font-size:10.5px;padding:1px 6px;border-radius:10px;margin-inline-start:4px;vertical-align:1px}
+.place-tag.hi{background:#fee2e2;color:#b91c1c} .place-tag.lo{background:#dcfce7;color:#15803d}
 
 /* FAB */
 .fab{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--brand);color:#fff;height:58px;padding:0 26px;border-radius:30px;font-size:17px;font-weight:700;box-shadow:0 10px 28px rgba(15,118,110,.45);display:flex;align-items:center;gap:8px;z-index:5}
@@ -301,7 +311,7 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
   </section>
   <section id="tab-stats" hidden></section>
   <section id="tab-group" hidden></section>
-  <section id="tab-map" hidden><div id="map"></div><div class="note" id="mapNote" style="margin-top:8px"></div></section>
+  <section id="tab-map" hidden><div class="chips sm" id="mapCats"></div><div id="map"></div><div class="note" id="mapNote" style="margin-top:8px"></div><div id="placeList"></div></section>
 </main>
 
 <button class="fab" id="addBtn"><span>＋</span> הוצאה</button>
@@ -434,6 +444,7 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
   <div class="grab"></div>
   <h2>תפריט</h2>
   <div class="seg" id="themeSeg"><button data-v="auto">אוטומטי</button><button data-v="light">בהיר</button><button data-v="dark">כהה</button></div>
+  <label class="check"><input type="checkbox" id="mLoc"><span>📍 שמירת מיקום אוטומטית<small>בכל הוצאה חדשה נשמר איפה היית – רק ברגע ההוספה, בלי מעקב ברקע</small></span></label>
   <div class="field"><label>השם שלי (כך יראו אותי חברים כשאשתף טיול)</label><input id="myName" placeholder="אלמוג"></div>
   <button class="menu-btn" id="mTrips">🧭<span>כל הטיולים<small>השוואה בין טיולים וסה"כ כולל</small></span></button>
   <button class="menu-btn" id="mShareTrip">🤝<span>שליחת הטיול לחבר<small>הוא מייבא, מוסיף הוצאות ושולח בחזרה – הנתונים מתמזגים</small></span></button>
@@ -829,7 +840,7 @@ function renderFavs(t){
     const rate = src.cur === t.home ? 1 : rateTo(src.cur, t.home);
     const e = { ...JSON.parse(JSON.stringify(src)), id:uid(), date:today(), rate, hv:r2(src.amount*rate), photo:false, loc:null, notes:"", paid:"paid", due:"", createdAt:Date.now(), updatedAt:Date.now() };
     if (!same){ Object.assign(e, {paidBy:"me", among:["me"], splitMode:"equal", splitV:null, payers:null, country:t.country||""}); }
-    t.expenses.push(e); save(); render();
+    t.expenses.push(e); save(); render(); autoLoc(e);
     const al = budgetAlert(t,e);
     toast(`⚡ ${e.desc} ${fmt(e.amount,e.cur)} נוסף להיום${al ? "\n" + al : ""}`, "עריכה", () => openExp(e));
   });
@@ -1110,16 +1121,133 @@ function loadLeaflet(){
     const s = document.createElement("script"); s.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; s.onload = res; s.onerror = () => { L_loaded = null; rej(); }; document.head.appendChild(s);
   });
 }
+/* ---------- automatic location: one reading when an expense is added (no background tracking) ---------- */
+const locOn = () => S.autoLoc !== false && !!navigator.geolocation;
+let lastPos = null;
+const rnd4 = v => Math.round(v * 1e4) / 1e4;
+function readPos(maxAge = 300000){
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => { lastPos = {lat:rnd4(p.coords.latitude), lng:rnd4(p.coords.longitude), at:Date.now()}; res(lastPos); },
+      () => res(null), {timeout:15000, maximumAge:maxAge});
+  });
+}
+function warmPos(){ if (locOn() && (!lastPos || Date.now() - lastPos.at > 120000)) readPos(); }
+async function autoLoc(e){
+  // only for expenses dated today: the phone's position says nothing about yesterday's dinner
+  if (!locOn() || !e || e.loc || e.type !== "expense" || e.date !== today()) return;
+  const p = lastPos && Date.now() - lastPos.at < 600000 ? lastPos : await readPos();
+  if (!p || e.loc) return;
+  e.loc = {lat:p.lat, lng:p.lng}; e.updatedAt = Date.now(); save();
+  if (tab === "map") render();
+}
+
+/* ---------- place names (OpenStreetMap, only the point is sent; cached on the device) ---------- */
+const placeKey = l => (Math.round(l.lat * 50) / 50).toFixed(2) + "," + (Math.round(l.lng * 50) / 50).toFixed(2); // ~2 km cells
+let geoQ = [], geoBusy = false;
+function placeName(l){
+  const k = placeKey(l);
+  if (S.places && S.places[k]) return S.places[k];
+  if (!geoQ.includes(k)) geoQ.push(k);
+  runGeo(); return null;
+}
+async function runGeo(){
+  if (geoBusy || !geoQ.length || !navigator.onLine) return;
+  geoBusy = true; let got = false;
+  while (geoQ.length){
+    const k = geoQ.shift(), [lat, lng] = k.split(",");
+    try {
+      const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=he&lat=${lat}&lon=${lng}`)).json();
+      const a = j.address || {};
+      S.places = S.places || {};
+      S.places[k] = a.city || a.town || a.village || a.municipality || a.city_district || a.county || a.state || a.country || "מקום לא ידוע";
+      got = true;
+    } catch(e){ break; }
+    await new Promise(r => setTimeout(r, 1100)); // OpenStreetMap asks for at most one request per second
+  }
+  geoBusy = false;
+  if (got){ try { localStorage.setItem(KEY2, JSON.stringify(S)); } catch(e){} if (tab === "map") renderPlaces(trip()); }
+}
+
+/* ---------- map: bubbles sized by amount, grouped when zoomed out, filter by category ---------- */
+let mapCat = "", mapPts = [], mapT = null, mapFitKey = "";
 async function renderMap(t){
-  const pts = t.expenses.filter(e => e.loc);
-  $("#mapNote").textContent = pts.length ? `${pts.length} הוצאות עם מיקום · לחץ על נקודה לפרטים` : "עוד אין הוצאות עם מיקום. בטופס ההוצאה לחץ \"📍 מיקום\" כדי לשמור איפה הוצאת.";
+  const all = t.expenses.filter(e => e.loc && isExp(e));
+  const cats = [...new Set(all.map(e => e.cat))];
+  if (mapCat && !cats.includes(mapCat)) mapCat = "";
+  const pts = all.filter(e => !mapCat || e.cat === mapCat);
+  $("#mapCats").innerHTML = cats.length > 1 ? `<button class="chip ${!mapCat ? "on" : ""}" data-mc="">הכל</button>` +
+    cats.map(c => `<button class="chip ${mapCat === c ? "on" : ""}" data-mc="${esc(c)}">${catOf(t,c).ic} ${esc(c)}</button>`).join("") : "";
+  $$("#mapCats [data-mc]").forEach(b => b.onclick = () => { mapCat = b.dataset.mc; renderMap(trip()); });
+  $("#mapNote").textContent = all.length
+    ? `${pts.length} הוצאות על המפה · עיגול גדול = יותר כסף · מספר = כמה הוצאתם באזור`
+    : (locOn() ? "עוד אין הוצאות עם מיקום. מעכשיו כל הוצאה חדשה תישמר עם המקום שבו היית." : "שמירת המיקום כבויה (בתפריט ☰).");
+  renderPlaces(t, pts);
   try { await loadLeaflet(); } catch(e){ $("#map").innerHTML = `<div class="empty">המפה צריכה חיבור לאינטרנט</div>`; return; }
-  if (!mapObj){ mapObj = L.map("map"); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}).addTo(mapObj); }
+  if (!mapObj){
+    mapObj = L.map("map");
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}).addTo(mapObj);
+    mapObj.on("zoomend", drawMapLayer);
+  }
+  mapPts = pts; mapT = t;
+  const fitKey = t.id + "|" + mapCat + "|" + pts.length;
+  setTimeout(() => {
+    mapObj.invalidateSize();
+    if (fitKey !== mapFitKey || !mapObj._loaded){
+      mapFitKey = fitKey;
+      if (pts.length) mapObj.fitBounds(L.latLngBounds(pts.map(e => [e.loc.lat, e.loc.lng])).pad(.3), {maxZoom:15});
+      else mapObj.setView([20,0], 2);
+    }
+    drawMapLayer();
+  }, 60);
+}
+function drawMapLayer(){
+  if (!mapObj || !mapT || !mapObj._loaded) return;
   if (mapLayer) mapLayer.remove();
-  mapLayer = L.layerGroup(pts.map(e => { const c = catOf(t,e.cat);
-    return L.circleMarker([e.loc.lat, e.loc.lng], {radius:9, color:"#fff", weight:2, fillColor:c.c, fillOpacity:.95})
-      .bindPopup(`<div dir="rtl" style="font-family:Rubik">${c.ic} <b>${esc(e.desc||e.cat)}</b><br>${fmt(e.hv)} · ${heDate(e.date)}</div>`); })).addTo(mapObj);
-  setTimeout(() => { mapObj.invalidateSize(); if (pts.length) mapObj.fitBounds(L.latLngBounds(pts.map(e=>[e.loc.lat,e.loc.lng])).pad(.3), {maxZoom:15}); else mapObj.setView([20,0], 2); }, 60);
+  const t = mapT, z = mapObj.getZoom(), cell = 56, groups = {};
+  mapPts.forEach(e => { const p = mapObj.project([e.loc.lat, e.loc.lng], z); const k = Math.floor(p.x / cell) + ":" + Math.floor(p.y / cell); (groups[k] = groups[k] || []).push(e); });
+  const gs = Object.values(groups).map(g => ({ g, v: sum(g, e => costOf(t,e) || e.hv) }));
+  const maxV = Math.max(1, ...gs.map(x => x.v));
+  mapLayer = L.layerGroup(gs.map(({g, v}) => {
+    const lat = sum(g, e => e.loc.lat) / g.length, lng = sum(g, e => e.loc.lng) / g.length;
+    const r = Math.round(9 + 21 * Math.sqrt(v / maxV));
+    if (g.length === 1){
+      const e = g[0], c = catOf(t, e.cat);
+      return L.circleMarker([lat, lng], {radius:r, color:"#fff", weight:2, fillColor:c.c, fillOpacity:.9})
+        .bindPopup(`<div dir="rtl" style="font-family:Rubik">${c.ic} <b>${esc(e.desc || e.cat)}</b><br>${fmt(e.hv)}${e.cur !== t.home ? " · " + fmt(e.amount, e.cur) : ""}<br>${heDate(e.date)}</div>`);
+    }
+    const d = Math.max(54, r * 2 + 10);
+    return L.marker([lat, lng], {icon: L.divIcon({className:"mc-wrap", iconSize:[d, d], html:`<div class="mc"><div>${fmt0(v)}<small>${g.length} הוצאות</small></div></div>`})})
+      .on("click", () => mapObj.fitBounds(L.latLngBounds(g.map(e => [e.loc.lat, e.loc.lng])).pad(.4), {maxZoom: Math.min(18, z + 4)}));
+  })).addTo(mapObj);
+}
+
+/* ---------- where did the money go: ranking by place ---------- */
+let placeSort = "total";
+function renderPlaces(t, pts){
+  pts = pts || t.expenses.filter(e => e.loc && isExp(e) && (!mapCat || e.cat === mapCat));
+  if (!pts.length){ $("#placeList").innerHTML = ""; return; }
+  const by = {}; let pending = 0;
+  pts.forEach(e => { const n = placeName(e.loc); if (!n) pending++; const k = n || "…"; const o = by[k] = by[k] || {n:k, v:0, c:0, days:new Set(), pts:[]};
+    o.v += costOf(t,e) || 0; o.c++; o.days.add(e.date); o.pts.push(e); });
+  const rows = Object.values(by).filter(o => o.n !== "…").map(o => ({...o, d:o.days.size, pd:o.v / o.days.size}));
+  rows.sort((a,b) => placeSort === "day" ? b.pd - a.pd : b.v - a.v);
+  const max = Math.max(1, ...rows.map(o => placeSort === "day" ? o.pd : o.v));
+  const byDay = [...rows].filter(o => o.d >= 1).sort((a,b) => b.pd - a.pd);
+  const hi = rows.length > 1 ? byDay[0].n : null, lo = rows.length > 1 ? byDay[byDay.length - 1].n : null;
+  $("#placeList").innerHTML = `<div class="sec"><span>📍 איפה הוצאתי${mapCat ? " · " + esc(mapCat) : ""}</span><button id="plSort">${placeSort === "day" ? "מיון: לפי יום" : "מיון: סה״כ"}</button></div>
+    <div class="list">${rows.map((o, i) => `<div class="row place" data-pl="${i}"><div class="mid">
+        <div><b>${esc(o.n)}</b>${o.n === hi ? '<span class="place-tag hi">הכי יקר ליום</span>' : o.n === lo ? '<span class="place-tag lo">הכי זול ליום</span>' : ""}</div>
+        <div class="pd"><span class="num">${fmt0(o.pd)}</span> ליום · ${o.d} ${o.d === 1 ? "יום" : "ימים"} · ${o.c} הוצאות</div>
+        <div class="mini"><i style="width:${(placeSort === "day" ? o.pd : o.v) / max * 100}%;background:var(--brand)"></i></div></div>
+      <b class="num">${fmt0(o.v)}</b></div>`).join("")}</div>
+    <div class="note" style="margin-top:6px">${pending ? "מזהה עוד מקומות… " : ""}שמות המקומות מגיעים מ-OpenStreetMap לפי הנקודה בלבד, ונשמרים במכשיר.</div>`;
+  $("#plSort").onclick = () => { placeSort = placeSort === "day" ? "total" : "day"; renderPlaces(trip()); };
+  $$("#placeList [data-pl]").forEach(el => el.onclick = () => {
+    const o = rows[+el.dataset.pl]; if (!mapObj) return;
+    mapObj.fitBounds(L.latLngBounds(o.pts.map(e => [e.loc.lat, e.loc.lng])).pad(.4), {maxZoom:15});
+    $("#map").scrollIntoView({behavior:"smooth", block:"center"});
+  });
 }
 
 /* ================= expense form ================= */
@@ -1149,7 +1277,7 @@ function openExp(e, preset){
   if (e && e.photo) idb.get(e.id).then(u => { if (u && D && editing === e){ D.photoData = u; showPhoto(u); } }).catch(()=>{});
   else showPhoto(null);
   openSheet("#expSheet");
-  if (!e) setTimeout(() => $("#fAmount").focus(), 260);
+  if (!e){ setTimeout(() => $("#fAmount").focus(), 260); warmPos(); }
 }
 function drawForm(){
   const t = trip(), ty = D.type, exp = ty === "expense";
@@ -1185,7 +1313,7 @@ function drawForm(){
       drawPV("#fSplitVals", D.splitMode === "equal" ? null : D.splitV, D.splitMode);
       drawPV("#fPayers", D.paidBy === "multi" ? D.payers : null, "payers");
     }
-    $("#fLocBtn").textContent = D.loc ? "📍 מיקום נשמר ✕" : "📍 שמירת מיקום"; $("#fLocBtn").classList.toggle("set", !!D.loc);
+    $("#fLocBtn").textContent = D.loc ? "📍 מיקום נשמר ✕" : (!editing && locOn() ? "📍 יישמר אוטומטית" : "📍 שמירת מיקום"); $("#fLocBtn").classList.toggle("set", !!D.loc);
   }
   updateConv();
 }
@@ -1349,7 +1477,7 @@ $("#saveExp").onclick = async () => {
   S.lastCur = S.lastCur || {}; S.lastCur[t.id] = cur;
   let e;
   if (editing){ e = editing; for (const k of Object.keys(e)) if (!["id","createdAt","photo"].includes(k)) delete e[k]; Object.assign(e, data); }
-  else { e = { id:uid(), createdAt:Date.now(), ...data }; t.expenses.push(e); }
+  else { e = { id:uid(), createdAt:Date.now(), ...data }; t.expenses.push(e); autoLoc(e); }
   if (D.photoData && D.type === "expense"){ try { await idb.put(e.id, D.photoData); e.photo = true; } catch(err){ toast("התמונה לא נשמרה"); } }
   else if (D.photoRemoved || D.type !== "expense"){ if (e.photo) idb.del(e.id).catch(()=>{}); e.photo = false; }
   // ATM fee → its own expense
@@ -1420,7 +1548,7 @@ function quickAdd(){
     ? { id:uid(), createdAt:now, updatedAt:now, type:"cash", date:p.date, desc:p.desc, cur:p.cur, amount:p.amount, rate, hv:r2(p.amount*rate), notes:"" }
     : { id:uid(), createdAt:now, updatedAt:now, type:"expense", date:p.date, desc:p.desc, cat:p.cat, cur:p.cur, amount:total, base:p.tip ? p.amount : null, tip:p.tip||0, rate, hv:r2(total*rate),
         paidBy:p.paidBy, among:p.among, splitMode:"equal", paid:p.paid, due:"", pay:p.pay || S.lastPay || "card", days:1, excl:false, country:t.country||"", notes:"" };
-  t.expenses.push(e); S.lastCur = S.lastCur || {}; S.lastCur[t.id] = p.cur; save(); render(); $("#qa").value = "";
+  t.expenses.push(e); S.lastCur = S.lastCur || {}; S.lastCur[t.id] = p.cur; save(); render(); $("#qa").value = ""; autoLoc(e);
   const k = sh(e), net = (k.paid.me||0) - (k.share.me||0), al = budgetAlert(t,e);
   toast((e.type === "transfer" ? `✅ ${pname(t,e.from)} → ${pname(t,e.to)} ${fmt(e.hv)}` :
     e.type === "cash" ? `✅ ${fmt(e.amount,e.cur)} נכנסו לארנק המזומן` :
@@ -1429,6 +1557,7 @@ function quickAdd(){
 }
 $("#qaGo").onclick = quickAdd;
 $("#qa").onkeydown = e => { if (e.key === "Enter") quickAdd(); };
+$("#qa").addEventListener("focus", warmPos);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR){
   const mic = $("#qaMic"); mic.hidden = false; let rec = null;
@@ -1825,9 +1954,11 @@ async function pullTrip(t){
         const by = inMap[val("by")] || (t.people.some(p => p.id === val("by")) ? val("by") : "me");
         const when = d.createTime ? ymd(new Date(d.createTime)) : today();
         const rate = money.cur === t.home ? 1 : rateTo(money.cur, t.home), merchant = String(val("merchant")).trim();
+        const la = parseFloat(String(val("lat")).replace(",", ".")), ln = parseFloat(String(val("lng")).replace(",", "."));
+        const apLoc = isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln) ? {lat:rnd4(la), lng:rnd4(ln)} : null;
         t.expenses.push({ id, type:"expense", createdAt:Date.now(), updatedAt:Date.now(), date:when, desc:merchant || "Apple Pay", cat:guessMerchant(t, merchant),
           cur:money.cur, amount:money.amount, rate, hv:r2(money.amount*rate), paidBy:by, among:[by], splitMode:"equal", paid:"paid", due:"", pay:"apple",
-          days:1, excl:false, country:t.country||"", notes:`נוסף אוטומטית מ-Apple Pay${val("card") ? " · " + val("card") : ""}`, ap:true, apNew: others(t).length > 0 });
+          days:1, excl:false, country:t.country||"", notes:`נוסף אוטומטית מ-Apple Pay${val("card") ? " · " + val("card") : ""}`, ap:true, loc:apLoc, apNew: others(t).length > 0 });
         changed = true;
       }
     }
@@ -1964,14 +2095,14 @@ async function handleJoin(){
 /* ---------- Apple Pay via iPhone Shortcuts ---------- */
 async function openApplePay(){
   const t = trip(), {path:P} = await tc(t), url = `${FSBASE()}/trips/${P}/inbox?key=${CFG.apiKey}`;
-  const body = `{"fields":{"amount":{"stringValue":"AMOUNT"},"merchant":{"stringValue":"MERCHANT"},"card":{"stringValue":"CARD"},"by":{"stringValue":"${t.sync.selfId}"}}}`;
+  const body = `{"fields":{"amount":{"stringValue":"AMOUNT"},"merchant":{"stringValue":"MERCHANT"},"card":{"stringValue":"CARD"},"lat":{"stringValue":"LAT"},"lng":{"stringValue":"LNG"},"by":{"stringValue":"${t.sync.selfId}"}}}`;
   $("#apBody").innerHTML = `
     <div class="note" style="line-height:1.6">מגדירים פעם אחת באפליקציית <b>קיצורים</b> באייפון. מאותו רגע כל תשלום ב-Apple Pay (בהצמדה לקופה) נשלח לטיול "<b>${esc(t.name)}</b>" ונכנס לרשימה עם הסימון 🍏, על שמך. אחר כך אפשר לפתוח ולשנות חלוקה.</div>
     <div class="card" style="line-height:1.9;font-size:14px;margin-bottom:8px">
       <b>1.</b> פתח את <b>קיצורים</b> ← לשונית <b>אוטומציה</b> ← <b>＋</b><br>
       <b>2.</b> בחר <b>עסקה</b> (Transaction) ← סמן את הכרטיסים ב-Wallet ← <b>הפעל מיד</b> ← הבא<br>
-      <b>3.</b> <b>אוטומציה ריקה חדשה</b> ← הוסף פעולה <b>טקסט</b> והדבק בה את "תבנית" (כפתור למטה)<br>
-      <b>4.</b> בטקסט: סמן את המילה AMOUNT והחלף במשתנה <b>סכום</b> (Amount), את MERCHANT ב<b>סוחר</b> (Merchant), ואת CARD ב<b>כרטיס</b> (Card)<br>
+      <b>3.</b> <b>אוטומציה ריקה חדשה</b> ← הוסף פעולה <b>קבל מיקום נוכחי</b> (Get Current Location), ואחריה פעולה <b>טקסט</b> – והדבק בה את "תבנית" (כפתור למטה)<br>
+      <b>4.</b> בטקסט: סמן את המילה AMOUNT והחלף במשתנה <b>סכום</b> (Amount), את MERCHANT ב<b>סוחר</b> (Merchant), ואת CARD ב<b>כרטיס</b> (Card). את LAT החלף במשתנה <b>מיקום נוכחי</b>, לחץ עליו ובחר <b>קו רוחב</b> (Latitude), ואת LNG באותו משתנה עם <b>קו אורך</b> (Longitude) – כך כל תשלום נכנס עם המקום שבו שילמת<br>
       <b>5.</b> הוסף פעולה <b>קבל תוכן של URL</b> (Get Contents of URL) והדבק את "כתובת" (כפתור למטה)<br>
       <b>6.</b> לחץ על החץ ליד הכתובת: שיטה <b>POST</b> · כותרת: <span class="num">Content-Type</span> = <span class="num">application/json</span> · גוף הבקשה: <b>קובץ</b> ← בחר את המשתנה <b>טקסט</b><br>
       <b>7.</b> שמור. זהו!
@@ -2004,7 +2135,8 @@ $("#bg").onclick = closeSheets;
 document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeSheets(); $("#viewer").classList.remove("open"); } });
 function openViewer(src){ const v = $("#viewer"); v.querySelector("img").src = src; v.classList.add("open"); }
 $("#viewer").onclick = () => $("#viewer").classList.remove("open");
-$("#menuBtn").onclick = () => { ratesInfo(); applyTheme(); $("#myName").value = S.myName || ""; openSheet("#menuSheet"); };
+$("#menuBtn").onclick = () => { ratesInfo(); applyTheme(); $("#myName").value = S.myName || ""; $("#mLoc").checked = S.autoLoc !== false; openSheet("#menuSheet"); };
+$("#mLoc").onchange = () => { S.autoLoc = $("#mLoc").checked; save(); toast(S.autoLoc ? "📍 מיקום יישמר בכל הוצאה חדשה" : "המיקום לא יישמר יותר"); };
 $("#addBtn").onclick = () => openExp();
 $("#balCard").onclick = () => { switchTab("group"); render(); };
 $("#unpaidCard").onclick = () => { switchTab("list"); render();
