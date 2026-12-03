@@ -940,6 +940,12 @@ function renderFeed(t, st){
 }
 /* ---------- Apple Pay review: the payer sets each new payment's split in one tap ---------- */
 const apPending = t => t.expenses.filter(e => e.apNew && e.paidBy === "me");
+function noteHTML(e){
+  let n = e.notes || "";
+  const m = n.match(/^נוסף אוטומטית מ-Apple Pay(?: · (.+))?$/);
+  if (m) return m[1] ? `<div class="nt">כרטיס <bdi>${esc(m[1])}</bdi></div>` : "";
+  return n ? `<div class="nt">${richNotes(n)}</div>` : "";
+}
 function renderApBanner(t){
   const n = apPending(t).length, b = $("#apBanner");
   b.hidden = !n; if (!n) return;
@@ -975,12 +981,12 @@ $("#apRevAll").onclick = () => { const t = trip(); apPending(t).forEach(e => apD
 function itemHTML(t,e){
   if (e.type === "transfer"){
     return `<div class="item" data-id="${e.id}"><div class="ic" style="background:#16a34a22">💸</div>
-      <div class="mid"><div class="t">${esc(e.desc || "העברה")}</div><div class="m">${trText(t,e.from,e.to)}</div>${e.notes?`<div class="nt">${richNotes(e.notes)}</div>`:""}</div>
+      <div class="mid"><div class="t">${esc(e.desc || "העברה")}</div><div class="m">${trText(t,e.from,e.to)}</div>${noteHTML(e)}</div>
       <div class="amt"><b class="num">${fmt(e.hv)}</b>${e.cur!==t.home?`<span class="num">${fmt(e.amount,e.cur)}</span>`:""}</div></div>`;
   }
   if (e.type === "cash"){
     return `<div class="item" data-id="${e.id}"><div class="ic" style="background:#47556922">🏧</div>
-      <div class="mid"><div class="t">${esc(e.desc || "משיכת מזומן")}</div><div class="m">נכנס לארנק המזומן · לא נספר כהוצאה</div>${e.notes?`<div class="nt">${richNotes(e.notes)}</div>`:""}</div>
+      <div class="mid"><div class="t">${esc(e.desc || "משיכת מזומן")}</div><div class="m">נכנס לארנק המזומן · לא נספר כהוצאה</div>${noteHTML(e)}</div>
       <div class="amt"><b class="num">+${fmt(e.amount,e.cur)}</b>${e.cur!==t.home?`<span class="num">≈ ${fmt(e.hv)}</span>`:""}</div></div>`;
   }
   const C = catOf(t,e.cat), P = payOf(e.pay);
@@ -988,7 +994,7 @@ function itemHTML(t,e){
   const mine = sh(e).share.me || 0;
   return `<div class="item" data-id="${e.id}"><div class="ic" style="background:${C.c}22">${C.ic}</div>
     <div class="mid"><div class="t">${esc(e.desc || e.cat)}${e.paid==="unpaid"?`<span class="tag">טרם ירד${e.due?" · "+heDate(e.due,{day:"numeric",month:"numeric"}):""}</span>`:""}${e.excl?`<span class="tag g">לא בממוצע</span>`:""}</div>
-    <div class="m">${meta}</div>${e.notes?`<div class="nt">${richNotes(e.notes)}</div>`:""}</div>
+    <div class="m">${meta}</div>${noteHTML(e)}</div>
     <div class="amt"><b class="num">${fmt(e.hv)}</b>${e.cur!==t.home?`<span class="num">${fmt(e.amount,e.cur)}</span>`:mine && Math.abs(mine-e.hv)>.01?`<span class="num">חלקי ${fmt(mine)}</span>`:""}</div></div>`;
 }
 
@@ -2016,7 +2022,7 @@ async function pullTrip(t){
         const apLoc = isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln) ? {lat:rnd4(la), lng:rnd4(ln)} : null;
         t.expenses.push({ id, type:"expense", createdAt:Date.now(), updatedAt:Date.now(), date:when, desc:merchant || "Apple Pay", cat:guessMerchant(t, merchant),
           cur:money.cur, amount:money.amount, rate, hv:r2(money.amount*rate), paidBy:by, among:[by], splitMode:"equal", paid:"paid", due:"", pay:"apple",
-          days:1, excl:false, country:t.country||"", notes:`נוסף אוטומטית מ-Apple Pay${val("card") ? " · " + val("card") : ""}`, ap:true, loc:apLoc, apNew: others(t).length > 0 });
+          days:1, excl:false, country:t.country||"", notes:val("card") ? `כרטיס ${val("card")}` : "", ap:true, loc:apLoc, apNew: others(t).length > 0 });
         changed = true;
         if (apLoc){ const ne = t.expenses.at(-1); geoGet(apLoc).then(info => onPlace(ne, info)); }
       }
