@@ -1,0 +1,68 @@
+# ארנק טיולים (Travel Wallet)
+
+A Hebrew, right-to-left travel expense app for iPhone (installable PWA). It is plain HTML, CSS and JavaScript, with no framework, no build step and no npm. GitHub Pages serves the folder exactly as it is.
+
+Live: https://mogli2306.github.io/travel-wallet/
+
+## Run it locally
+
+Any static server works. Opening the file directly does not, because encryption (`crypto.subtle`) needs http(s).
+
+```
+npx serve .        # or: python -m http.server 8765
+```
+
+**Careful:** if the browser's localStorage holds a trip with sync turned on, the local copy syncs to the **real** Firebase project. Clear localStorage before testing with made-up data.
+
+## Files
+
+```
+index.html             markup only: header, tabs, every bottom sheet; loads the files below in order
+css/app.css            all styles; colors are CSS variables at the top (:root and [data-theme=dark])
+config.js              Firebase project id + web API key (public by design; access is limited by rules)
+sw.js                  offline cache (service worker)
+manifest.webmanifest   install name and icons
+icon*.png, icon.svg    app icons
+js/
+  util.js       helpers ($, esc, dates, evalAmount) and constants: categories, payment types, currencies, countries
+  state.js      the saved state S (localStorage), trip()/save(), money math: fmt, rateTo, splits (sh), balances, settlements, stats()
+  photos.js     receipt photos in IndexedDB, image shrinking, receipt OCR (Tesseract, loaded on demand)
+  rates.js      exchange rates download and currency <select> lists
+  render.js     render(): hero, stats strip, filters, favourites, the expense feed, Apple Pay review sheet
+  stats.js      Statistics tab, category budgets, Group tab (who owes whom)
+  map.js        automatic location, place names (OpenStreetMap), country/currency banner, Map tab
+  form.js       add/edit expense sheet (amount, split, category, photo, tip, days)
+  quickadd.js   quick-add text/voice parser ("קפה 15 דולר חצי חצי") and the currency converter
+  trips.js      trip settings sheet, switching trips, merging a trip file from a friend
+  menu.js       menu: CSV export/import, JSON backup/restore, install hint, trip recap image
+  sync.js       cloud sync (Firestore REST + end-to-end encryption), join link, Apple Pay Shortcut setup
+  ui.js         theme, open/close sheets, tabs, toast, global click handlers
+  boot.js       startup: first render, first sync, timers, service worker registration
+```
+
+### Where to make a change
+
+| I want to change… | Open |
+|---|---|
+| colors, spacing, fonts | `css/app.css` |
+| text or layout of a screen or sheet | `index.html` (static parts) or the render function in the file above |
+| how an expense row looks | `itemHTML` in `js/render.js` |
+| totals, daily budget, "left today" | `stats()` in `js/state.js` |
+| who owes whom | `sh`, `balances`, `settlements` in `js/state.js` |
+| categories, currencies, payment types | `js/util.js` |
+| the add/edit expense form | `js/form.js` |
+| quick-add phrases | `parseQuick` in `js/quickadd.js` |
+| sync, encryption, Apple Pay | `js/sync.js` |
+
+## How the code fits together
+
+- **Shared globals, fixed order.** The files are classic `<script>` tags, not modules, and they share one global scope. `index.html` loads them in the order listed above. Code that runs while a file loads may only use things from the same file or an earlier one. Code inside functions and click handlers may use anything. All startup calls live in `boot.js`, which loads last.
+- **State.** Everything is in one object `S`, saved to localStorage under `travel-wallet-v2`. After changing data call `save()`, then `render()`. `save()` also schedules a sync.
+- **Money.** Every expense keeps its original `amount` and `cur`, plus `hv`, the value in the trip's home currency at that day's rate. Old rows are never re-converted.
+- **Sync.** No Firebase SDK; `fsReq` calls the Firestore REST API. A trip lives at `trips/{path}`: `path` is a hash of the trip key, and the data is AES-GCM encrypted with a second key also derived from it (`tc`, `seal`, `unseal`). The server only ever sees encrypted data. The join link `#join=KEY` holds the key. The Apple Pay Shortcut posts plain payments to `trips/{path}/inbox`; the app reads them in `pullTrip`, encrypts them as expenses, then deletes them from the inbox.
+
+## Releasing
+
+1. If you added a file, add a `<script>` tag for it in `index.html` (at the right position in the order) and add it to `SHELL` in `sw.js`.
+2. Raise `CACHE` in `sw.js` (`travel-wallet-v12` becomes `v13`), or phones keep showing the old version.
+3. Commit and push to `main`. GitHub Pages is live in about a minute.
