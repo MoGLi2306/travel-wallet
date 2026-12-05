@@ -22,6 +22,7 @@
     <div class="top">
       <select class="trip-select" id="tripSel" aria-label="בחירת טיול"></select>
       <div class="hbtns">
+        <button class="icon-btn" id="docsBtn" title="מסמכים" aria-label="מסמכים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5"/></svg></button>
         <button class="icon-btn" id="syncBtn" title="סנכרון ושיתוף" aria-label="סנכרון ושיתוף"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18.5h10.2a4.3 4.3 0 0 0 .6-8.56A6.2 6.2 0 0 0 5.9 9.7 4.4 4.4 0 0 0 7 18.5z"/></svg></button>
         <button class="icon-btn" id="convBtn" title="ממיר מטבעות" aria-label="ממיר מטבעות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h14.5l-3.5-3.5M20 15.5H5.5l3.5 3.5"/></svg></button>
         <button class="icon-btn" id="editTripBtn" title="הגדרות הטיול" aria-label="הגדרות הטיול"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
@@ -223,6 +224,25 @@
   <input type="file" id="jsonFile" accept=".json,application/json" hidden>
 </div>
 
+<!-- ===== Documents ===== -->
+<div class="sheet" id="docsSheet" role="dialog" aria-label="מסמכים">
+  <div class="grab"></div>
+  <h2>מסמכים <button class="small-btn" id="docAdd">＋ הוספת קובץ</button></h2>
+  <div class="note">כרטיסי טיסה, ביטוח, דרכון. נשמרים רק בטלפון הזה ונפתחים גם בלי אינטרנט.</div>
+  <div id="docsList"></div>
+  <input type="file" id="docFile" accept="application/pdf,image/*" multiple hidden>
+</div>
+<div class="doc-view" id="docView" role="dialog" aria-label="מסמך">
+  <div class="doc-bar">
+    <button id="docClose" aria-label="סגירה">✕</button>
+    <button id="docName" class="doc-name" title="שינוי שם"></button>
+    <select id="docKind" aria-label="סוג המסמך"></select>
+    <button id="docShare">שיתוף</button>
+    <button id="docDel" class="bad">מחיקה</button>
+  </div>
+  <div class="doc-pages" id="docPages"></div>
+</div>
+
 <div class="viewer" id="viewer"><img alt=""></div>
 <!-- ===== Sync sheet ===== -->
 <div class="sheet" id="syncSheet" role="dialog" aria-label="סנכרון">
@@ -269,6 +289,7 @@
 <script src="js/trips.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/sync.js"></script>
+<script src="js/docs.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/boot.js"></script>
 </body>

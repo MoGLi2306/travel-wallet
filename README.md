@@ -36,6 +36,7 @@ js/
   trips.js      trip settings sheet, switching trips, merging a trip file from a friend
   menu.js       menu: CSV export/import, JSON backup/restore, install hint, trip recap image
   sync.js       cloud sync (Firestore REST + end-to-end encryption), join link, Apple Pay Shortcut setup
+  docs.js       travel documents (tickets, insurance, passport): stored only on this device in IndexedDB, PDFs drawn to images
   ui.js         theme, open/close sheets, tabs, toast, global click handlers
   boot.js       startup: first render, first sync, timers, service worker registration
 ```
@@ -53,6 +54,7 @@ js/
 | the add/edit expense form | `js/form.js` |
 | quick-add phrases | `parseQuick` in `js/quickadd.js` |
 | sync, encryption, Apple Pay | `js/sync.js` |
+| travel documents | `js/docs.js` |
 
 ## How the code fits together
 
@@ -64,5 +66,5 @@ js/
 ## Releasing
 
 1. If you added a file, add a `<script>` tag for it in `index.html` (at the right position in the order) and add it to `SHELL` in `sw.js`.
-2. Raise `CACHE` in `sw.js` (`travel-wallet-v12` becomes `v13`), or phones keep showing the old version.
+2. Raise `CACHE` in `sw.js` (`travel-wallet-v13` becomes `v14`), or phones keep showing the old version.
 3. Commit and push to `main`. GitHub Pages is live in about a minute.

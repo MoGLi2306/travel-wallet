@@ -242,3 +242,22 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .icon-btn[data-s=ok]::after{background:#4ade80}
 .icon-btn[data-s=err]::after{background:#f87171}
 .icon-btn[data-s=busy]::after{background:#fde047;animation:pulse 1s infinite}
+
+/* travel documents */
+.doc-row{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);padding:12px 14px;border-radius:14px;margin-bottom:8px;text-align:right}
+.doc-ic{font-size:24px}
+.doc-tx{flex:1;min-width:0}
+.doc-tx b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-tx small{color:var(--muted);font-size:12px}
+.doc-view{position:fixed;inset:0;background:#1b1f1e;z-index:30;display:none;flex-direction:column}
+.doc-view.open{display:flex}
+.doc-bar{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;color:#fff}
+.doc-bar button,.doc-bar select{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px}
+.doc-bar .bad{color:#fca5a5}
+.doc-bar{flex-wrap:wrap}
+.doc-bar .doc-name{order:9;flex:1 0 100%;min-width:0;font-size:16px;padding:6px 4px 0;background:none;text-align:right;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-bar select{max-width:130px;margin-inline-start:auto}
+.doc-bar select option{color:#000}
+.doc-pages{flex:1;overflow:auto;padding:6px 8px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:center}
+.doc-pages img{width:100%;max-width:900px;background:#fff;border-radius:6px}
+.doc-pages iframe{width:100%;flex:1;border:0;background:#fff;border-radius:6px}

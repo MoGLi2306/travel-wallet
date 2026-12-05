@@ -9,7 +9,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyThe
 function openSheet(id){ closeSheets(); $("#bg").classList.add("open"); $(id).classList.add("open"); }
 function closeSheets(){ $$(".sheet,.sheet-bg").forEach(x => x.classList.remove("open")); }
 $("#bg").onclick = closeSheets;
-document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeSheets(); $("#viewer").classList.remove("open"); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeSheets(); $("#viewer").classList.remove("open"); closeDoc(); } });
 function openViewer(src){ const v = $("#viewer"); v.querySelector("img").src = src; v.classList.add("open"); }
 $("#viewer").onclick = () => $("#viewer").classList.remove("open");
 $("#menuBtn").onclick = () => { ratesInfo(); applyTheme(); $("#myName").value = S.myName || ""; $("#mLoc").checked = S.autoLoc !== false; openSheet("#menuSheet"); };
