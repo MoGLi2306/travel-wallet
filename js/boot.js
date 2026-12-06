@@ -1,4 +1,5 @@
 /* ================= boot ================= */
+$("#appVer").textContent = `עדכון ${APP_VERSION} · ${APP_DATE}`;
 $("#countryList").innerHTML = COUNTRIES.map(c => `<option value="${c}">`).join("");
 save(); applyTheme(); fillCurSelects(); render(); setSyncIcon(); refreshRates();
 if (/join=/.test(location.hash)) handleJoin();

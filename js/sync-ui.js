@@ -1,0 +1,74 @@
+/* ================= sync sheet and joining a trip ================= */
+function joinLink(t){ return location.origin + location.pathname + "#join=" + t.sync.key; }
+function renderSync(){
+  const t = trip(), el = $("#syncBody");
+  if (!syncReady()){ el.innerHTML = `<div class="card" style="line-height:1.7">השרת עוד לא חובר לאפליקציה.<br><span class="note" style="margin:0">צריך פעם אחת להגדיר פרויקט Firebase ולמלא את הקובץ config.js.</span></div>`; return; }
+  if (!t.sync){
+    el.innerHTML = `<div class="card" style="line-height:1.7;margin-bottom:8px">כשמפעילים סנכרון, הטיול "<b>${esc(t.name)}</b>" נשמר בענן:
+      <br>• הוצאות משותפות (חלוקה, החזרים, מי שילם על מי) מתעדכנות לבד אצל כל מי שבטיול<br>• הוצאה שהיא רק שלך נשארת רק בטלפון שלך, וגם התקציב של כל אחד אישי
+      <br>• אפשר לחבר Apple Pay כך שכל תשלום ייכנס לבד
+      <br>• ההוצאות המשותפות לא הולכות לאיבוד אם הטלפון מתחלף
+      <br><span class="note" style="margin:0">🔒 הכל מוצפן בטלפון לפני שהוא יוצא ממנו. רק מי שיש לו את קישור ההצטרפות יכול לקרוא את הטיול – גם לא השרת. אל תפרסם את הקישור בקבוצות. תמונות קבלות נשארות רק במכשיר.</span></div>
+      <div class="field"><label>השם שלך (כך יראו אותך החברים)</label><input id="syName" value="${esc(S.myName||"")}" placeholder="השם שלך"></div>
+      <button class="primary" id="syOn">☁️ הפעלת סנכרון לטיול הזה</button>`;
+    $("#syOn").onclick = async () => {
+      const n = $("#syName").value.trim(); if (!n){ toast("נא לכתוב שם"); $("#syName").focus(); return; }
+      S.myName = n; t.sync = {key:newKey(), selfId:"u_" + S.devId, pushedAt:0}; touchMeta(t); t.expenses.forEach(e => { e.updatedAt = e.updatedAt || e.createdAt || Date.now(); });
+      save(); renderSync(); await syncAll(true); renderSync(); };
+    return;
+  }
+  const keyCard = `<div class="card keycard" style="margin-bottom:8px">
+      <div style="font-weight:700;margin-bottom:4px">🔑 שמור את קישור הטיול</div>
+      <div style="font-size:13.5px;line-height:1.6">הקישור הוא גם המפתח שפותח את ההצפנה. אם הטלפון יאבד – פותחים אותו בטלפון חדש, בוחרים את השם שלך, וההוצאות המשותפות חוזרות. הוצאות אישיות שמורות רק בטלפון, ולהן יש "גיבוי מלא" בתפריט.
+      <b>בלי הקישור אי אפשר לשחזר את הטיול</b> – גם לא אנחנו. שמור אותו ב-Notes / בהודעה לעצמך, ואל תפרסם אותו בקבוצות.</div>
+      <div class="row2" style="margin-top:10px"><button class="small-btn" id="syKeyCopy">📋 העתקה</button><button class="small-btn" id="syKeyShare">📤 שליחה לעצמי</button></div>
+      ${t.sync.saved ? "" : `<button class="small-btn alt" id="syKeyOk" style="width:100%;margin-top:8px">שמרתי ✓</button>`}</div>`;
+  el.innerHTML = (t.sync.saved ? "" : keyCard) + `<div class="card" style="margin-bottom:8px"><div class="lbl">מצב</div><div style="font-weight:500;margin-top:2px">${syncing ? "🔄 מסנכרן…" : syncErr ? "⚠️ " + esc(syncErr) : "✅ מסונכרן"}</div>
+      <div class="hint">${lastSync ? "סנכרון אחרון " + new Date(lastSync).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}) : ""} · ${t.people.length} משתתפים</div></div>
+    <button class="menu-btn" id="syInvite">🤝<span>הזמנת חבר לטיול<small>שולח קישור – החבר פותח, בוחר מי הוא, ומתחיל להוסיף</small></span></button>
+    <button class="menu-btn" id="syAp">🍏<span>חיבור Apple Pay<small>כל תשלום באייפון / שעון נכנס לבד</small></span></button>
+    <button class="menu-btn" id="syNow">🔄<span>סנכרון עכשיו</span></button>
+    ${t.sync.saved ? `<button class="menu-btn" id="syKey">🔑<span>קישור הטיול (לשחזור)<small>פותחים אותו בטלפון חדש כדי לקבל את הטיול בחזרה</small></span></button>` : ""}
+    <button class="menu-btn" id="syOff">⛔<span>ניתוק המכשיר הזה מהסנכרון<small>הטיול נשאר במכשיר ובענן, רק מפסיק להתעדכן כאן</small></span></button>`;
+  $("#syInvite").onclick = () => shareText(`הצטרף לטיול "${t.name}" בארנק טיולים 👇\n${joinLink(t)}`);
+  $("#syNow").onclick = () => syncAll(true);
+  const keyCopy = async () => { try { await navigator.clipboard.writeText(joinLink(t)); toast("הקישור הועתק ✓"); } catch(e){ prompt("העתק:", joinLink(t)); } };
+  if ($("#syKeyCopy")){
+    $("#syKeyCopy").onclick = keyCopy;
+    $("#syKeyShare").onclick = () => shareText(`🔑 קישור שחזור לטיול "${t.name}" (ארנק טיולים) – לא לשתף:\n${joinLink(t)}`);
+  }
+  if ($("#syKeyOk")) $("#syKeyOk").onclick = () => { t.sync.saved = true; save(); renderSync(); toast("👍 מעולה"); };
+  if ($("#syKey")) $("#syKey").onclick = () => { delete t.sync.saved; save(); renderSync(); };
+  $("#syAp").onclick = openApplePay;
+  $("#syOff").onclick = () => { if (!confirm("לנתק את המכשיר הזה מהסנכרון של הטיול?")) return; delete t.sync; save(); setSyncIcon(); renderSync(); };
+}
+$("#syncBtn").onclick = () => { renderSync(); openSheet("#syncSheet"); };
+
+/* ---------- joining a trip from a link ---------- */
+async function handleJoin(){
+  const m = location.hash.match(/join=([a-z0-9]{16,})/); if (!m || handleJoin.busy === m[1]) return;
+  handleJoin.busy = m[1]; setTimeout(() => { handleJoin.busy = null; }, 3000);
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){ try { location.hash = ""; } catch(e2){} }
+  const key = m[1], have = S.trips.find(t => t.sync && t.sync.key === key);
+  if (have){ selectTrip(have.id); syncAll(); return; }
+  if (!syncReady()){ toast("הסנכרון לא מוגדר באפליקציה"); return; }
+  $("#joinBody").innerHTML = `<div class="empty">טוען את הטיול…</div>`; openSheet("#joinSheet");
+  let meta;
+  try { const {path, ck} = await tc({sync:{key}}); const d = await fsReq("GET", `trips/${path}`); if (!d || !d.fields.c) throw new Error("הטיול לא נמצא");
+    meta = await unseal(ck, d.fields.c.stringValue, "meta"); if (!meta) throw new Error("הקישור לא תקין"); }
+  catch(e){ $("#joinBody").innerHTML = `<div class="empty">לא הצלחתי לטעון את הטיול<br><small>${esc(e.message)}</small></div>`; return; }
+  $("#joinTitle").textContent = `הצטרפות ל"${meta.name}"`;
+  $("#joinBody").innerHTML = `<div class="note">מי אתה ברשימה?</div><div class="chips">${meta.people.map(p => `<button class="chip" data-who="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
+    <div class="lbl2">לא ברשימה?</div><div class="add-row"><input id="joinName" placeholder="השם שלך" value="${esc(S.myName||"")}"><button class="small-btn" id="joinNew">הצטרפות</button></div>`;
+  const finish = async (selfId, name) => {
+    if (name) S.myName = name;
+    const t = { id: S.trips.some(x => x.id === meta.tid) ? uid() : meta.tid, name:meta.name, people:[{id:"me", name:"אני"}], budget:0, budgetMode:"mine", cats:[], catBudgets:{}, expenses:[], tomb:[],
+      sync:{key, selfId, pushedAt:Date.now()} };
+    metaIn(t, meta, 0);
+    if (name){ touchMeta(t); t.sync.pushedAt = 0; }
+    S.trips.push(t); S.current = t.id; delete S.fresh;
+    save(); closeSheets(); fillCurSelects(); render(); await syncAll(); toast(`🤝 הצטרפת ל"${t.name}"`);
+  };
+  $$("#joinBody [data-who]").forEach(b => b.onclick = () => finish(b.dataset.who, meta.people.find(p => p.id === b.dataset.who).name));
+  $("#joinNew").onclick = () => { const n = $("#joinName").value.trim(); if (!n){ toast("נא לכתוב שם"); return; } finish("u_" + S.devId, n); };
+}

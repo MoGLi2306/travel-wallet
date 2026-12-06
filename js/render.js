@@ -167,46 +167,12 @@ function renderFeed(t, st){
   }).join("") + (rest > 0 ? `<button class="menu-btn" id="feedMore" style="justify-content:center;margin-top:12px">הצגת ימים קודמים <small style="display:inline">(עוד ${rest})</small></button>` : "");
   if ($("#feedMore")) $("#feedMore").onclick = () => { feedDays += 14; renderFeed(t, st); };
 }
-/* ---------- Apple Pay review: the payer sets each new payment's split in one tap ---------- */
-const apPending = t => t.expenses.filter(e => e.apNew && e.paidBy === "me");
 function noteHTML(e){
   let n = e.notes || "";
   const m = n.match(/^נוסף אוטומטית מ-Apple Pay(?: · (.+))?$/);
   if (m) return m[1] ? `<div class="nt">כרטיס <bdi>${esc(m[1])}</bdi></div>` : "";
   return n ? `<div class="nt">${richNotes(n)}</div>` : "";
 }
-function renderApBanner(t){
-  const n = apPending(t).length, b = $("#apBanner");
-  b.hidden = !n; if (!n) return;
-  b.innerHTML = `<span>${n === 1 ? "תשלום Apple Pay אחד מחכה לחלוקה" : n + " תשלומי Apple Pay מחכים לחלוקה"}</span><b>לחלוקה</b>`;
-}
-$("#apBanner").onclick = () => { renderApReview(); openSheet("#apRevSheet"); };
-function apDone(e, among){
-  if (among) Object.assign(e, { among, splitMode:"equal", splitV:null });
-  e.apNew = false; e.updatedAt = Date.now();
-}
-function renderApReview(){
-  const t = trip(), list = apPending(t), os = others(t);
-  if (!list.length){ closeSheets(); toast("✓ כל התשלומים מסודרים"); return; }
-  const everyone = t.people.map(p => p.id);
-  $("#apRevList").innerHTML = list.map(e => `<div class="rev" data-id="${e.id}">
-    <div class="top3"><b>${catOf(t,e.cat).ic} ${esc(e.desc)}</b><b class="num">${fmt(e.amount,e.cur)}</b></div>
-    <div class="sub3">${heDate(e.date)} · ${esc(e.cat)}${e.cur !== t.home ? ` · <span class="num">${fmt(e.hv)}</span>` : ""}</div>
-    <div class="chips sm">
-      <button class="chip" data-a="me">רק שלי</button>
-      <button class="chip" data-a="all">${os.length === 1 ? "חצי חצי" : "על כולם"}</button>
-      ${os.length === 1 ? `<button class="chip" data-a="${os[0].id}">של ${esc(os[0].name)}</button>` : ""}
-      <button class="chip add" data-a="edit">עריכה…</button>
-    </div></div>`).join("");
-  $$("#apRevList [data-a]").forEach(b => b.onclick = () => {
-    const e = t.expenses.find(x => x.id === b.closest(".rev").dataset.id), a = b.dataset.a; if (!e) return;
-    if (a === "edit"){ apDone(e); save(); render(); openExp(e); return; }
-    apDone(e, a === "me" ? ["me"] : a === "all" ? everyone : [a]); save(); render();
-    renderApReview();
-  });
-}
-$("#apRevAll").onclick = () => { const t = trip(); apPending(t).forEach(e => apDone(e)); save(); render(); closeSheets(); };
-
 function itemHTML(t,e){
   if (e.type === "transfer"){
     return `<div class="item" data-id="${e.id}"><div class="ic" style="background:#16a34a22">💸</div>

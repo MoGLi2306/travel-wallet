@@ -1,9 +1,9 @@
 // Offline support: cache the app shell, serve it when there is no network.
 // Bump CACHE on every release, or phones keep the old files.
-const CACHE = "travel-wallet-v14";
+const CACHE = "travel-wallet-v15";
 const SHELL = ["./", "./index.html", "./config.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png",
   "./css/app.css",
-  "./js/util.js", "./js/state.js", "./js/photos.js", "./js/rates.js", "./js/render.js", "./js/stats.js", "./js/map.js", "./js/form.js", "./js/quickadd.js", "./js/trips.js", "./js/menu.js", "./js/sync.js", "./js/docs.js", "./js/ui.js", "./js/boot.js"];
+  "./js/version.js", "./js/util.js", "./js/state.js", "./js/photos.js", "./js/rates.js", "./js/render.js", "./js/stats.js", "./js/map.js", "./js/form.js", "./js/quickadd.js", "./js/trips.js", "./js/menu.js", "./js/sync.js", "./js/sync-ui.js", "./js/applepay.js", "./js/docs.js", "./js/ui.js", "./js/boot.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
