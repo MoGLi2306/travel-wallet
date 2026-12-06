@@ -262,3 +262,5 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .doc-pages img{width:100%;max-width:900px;background:#fff;border-radius:6px}
 .doc-pages iframe{width:100%;flex:1;border:0;background:#fff;border-radius:6px}
 .ver{font-size:10.5px;opacity:.6;margin-top:4px;text-align:left}
+.code-card{margin-bottom:8px}
+.trip-code{font-size:30px;font-weight:700;letter-spacing:3px;direction:ltr;text-align:center;margin:6px 0 2px}

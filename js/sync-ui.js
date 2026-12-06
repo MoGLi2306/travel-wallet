@@ -12,7 +12,7 @@ function renderSync(){
       <div class="field"><label>השם שלך (כך יראו אותך החברים)</label><input id="syName" value="${esc(S.myName||"")}" placeholder="השם שלך"></div>
       <button class="primary" id="syOn">☁️ הפעלת סנכרון לטיול הזה</button>
       <div class="lbl2" style="margin-top:14px">חבר כבר פתח טיול?</div>
-      <button class="menu-btn" id="syPaste">🔗<span>קיבלתי קישור לטיול מחבר<small>מדביקים כאן את הקישור שהחבר שלח, ומצטרפים לטיול שלו</small></span></button>`;
+      <button class="menu-btn" id="syPaste">🔢<span>הצטרפות לטיול של חבר<small>מכניסים את קוד הטיול (8 ספרות) או מדביקים את הקישור שהחבר שלח</small></span></button>`;
     $("#syPaste").onclick = pasteJoin;
     $("#syOn").onclick = async () => {
       const n = $("#syName").value.trim(); if (!n){ toast("נא לכתוב שם"); $("#syName").focus(); return; }
@@ -28,14 +28,23 @@ function renderSync(){
       ${t.sync.saved ? "" : `<button class="small-btn alt" id="syKeyOk" style="width:100%;margin-top:8px">שמרתי ✓</button>`}</div>`;
   el.innerHTML = (t.sync.saved ? "" : keyCard) + `<div class="card" style="margin-bottom:8px"><div class="lbl">מצב</div><div style="font-weight:500;margin-top:2px">${syncing ? "🔄 מסנכרן…" : syncErr ? "⚠️ " + esc(syncErr) : "✅ מסונכרן"}</div>
       <div class="hint">${lastSync ? "סנכרון אחרון " + new Date(lastSync).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}) : ""} · ${t.people.length} משתתפים</div></div>
+    ${t.code ? `<div class="card code-card"><div class="lbl">קוד הטיול</div><div class="trip-code num">${fmtCode(t.code)}</div>
+      <div class="hint">חבר מכניס את הקוד באפליקציה: ☁️ ← "הצטרפות לטיול של חבר"</div>
+      <div class="row2" style="margin-top:10px"><button class="small-btn" id="syCodeShare">📤 שליחת הקוד</button><button class="small-btn alt" id="syCodeNew">🔄 קוד חדש</button></div></div>`
+      : `<button class="menu-btn" id="syCodeMake">🔢<span>יצירת קוד קצר לטיול<small>8 ספרות שחברים מכניסים כדי להצטרף, במקום קישור</small></span></button>`}
     <button class="menu-btn" id="syInvite">🤝<span>הזמנת חבר לטיול<small>שולח קישור – החבר פותח, בוחר מי הוא, ומתחיל להוסיף</small></span></button>
-    <button class="menu-btn" id="syPaste">🔗<span>קיבלתי קישור לטיול מחבר<small>מדביקים כאן את הקישור שהחבר שלח, ומצטרפים לטיול שלו</small></span></button>
+    <button class="menu-btn" id="syPaste">🔢<span>הצטרפות לטיול של חבר<small>מכניסים את קוד הטיול (8 ספרות) או מדביקים את הקישור שהחבר שלח</small></span></button>
     <button class="menu-btn" id="syAp">🍏<span>חיבור Apple Pay<small>כל תשלום באייפון / שעון נכנס לבד</small></span></button>
     <button class="menu-btn" id="syNow">🔄<span>סנכרון עכשיו</span></button>
     ${t.sync.saved ? `<button class="menu-btn" id="syKey">🔑<span>קישור הטיול (לשחזור)<small>פותחים אותו בטלפון חדש כדי לקבל את הטיול בחזרה</small></span></button>` : ""}
     <button class="menu-btn" id="syOff">⛔<span>ניתוק המכשיר הזה מהסנכרון<small>הטיול נשאר במכשיר ובענן, רק מפסיק להתעדכן כאן</small></span></button>`;
-  $("#syInvite").onclick = () => shareText(`הצטרף לטיול "${t.name}" בארנק טיולים 👇\n${joinLink(t)}\n\nכבר יש לך את האפליקציה במסך הבית? העתק את הקישור, ובאפליקציה לחץ על ☁️ ← "קיבלתי קישור לטיול מחבר".`);
+  $("#syInvite").onclick = () => shareText(`הצטרף לטיול "${t.name}" בארנק טיולים 👇\n${joinLink(t)}\n\nכבר יש לך את האפליקציה במסך הבית? העתק את הקישור, ובאפליקציה לחץ על ☁️ ← "הצטרפות לטיול של חבר".`);
   $("#syPaste").onclick = pasteJoin;
+  const codeMsg = () => `הצטרף לטיול "${t.name}" בארנק טיולים 👇\nקוד הטיול: ${fmtCode(t.code)}\n\nבאפליקציה: ☁️ ← "הצטרפות לטיול של חבר" ← מכניסים את הקוד.\n${location.origin + location.pathname}`;
+  const mk = async (b) => { b.disabled = true; try { await makeCode(t); renderSync(); await syncAll(); toast("🔢 הקוד מוכן: " + fmtCode(t.code)); } catch(e){ toast(e.message); b.disabled = false; } };
+  if ($("#syCodeMake")) $("#syCodeMake").onclick = () => mk($("#syCodeMake"));
+  if ($("#syCodeShare")) $("#syCodeShare").onclick = () => shareText(codeMsg());
+  if ($("#syCodeNew")) $("#syCodeNew").onclick = () => { if (confirm("ליצור קוד חדש? הקוד הישן יפסיק לעבוד. מי שכבר בטיול נשאר בו.")) mk($("#syCodeNew")); };
   $("#syNow").onclick = () => syncAll(true);
   const keyCopy = async () => { try { await navigator.clipboard.writeText(joinLink(t)); toast("הקישור הועתק ✓"); } catch(e){ prompt("העתק:", joinLink(t)); } };
   if ($("#syKeyCopy")){
@@ -56,9 +65,13 @@ const joinKeyFrom = txt => { const m = String(txt || "").match(/join=([a-z0-9]{1
 async function pasteJoin(){
   let txt = "";
   try { txt = await navigator.clipboard.readText(); } catch(e){}
-  if (!joinKeyFrom(txt)) txt = prompt("הדבק כאן את הקישור שהחבר שלח:") || "";
-  const key = joinKeyFrom(txt);
-  if (!key){ if (txt) toast("זה לא נראה כמו קישור לטיול"); return; }
+  if (!joinKeyFrom(txt) && !codeFrom(txt)) txt = prompt("קוד הטיול (8 ספרות) או הקישור שהחבר שלח:") || "";
+  let key = joinKeyFrom(txt);
+  const code = !key && codeFrom(txt);
+  if (code){ toast("בודק את הקוד…");
+    try { key = await keyFromCode(code); } catch(e){ toast("אין חיבור, נסה שוב"); return; }
+    if (!key){ toast("הקוד לא נכון, או שהוחלף בקוד חדש"); return; } }
+  if (!key){ if (txt) toast("זה לא נראה כמו קוד או קישור לטיול"); return; }
   closeSheets(); location.hash = "join=" + key; handleJoin();
 }
 const iosSafari = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
@@ -76,7 +89,7 @@ async function handleJoin(){
   catch(e){ $("#joinBody").innerHTML = `<div class="empty">לא הצלחתי לטעון את הטיול<br><small>${esc(e.message)}</small></div>`; return; }
   $("#joinTitle").textContent = `הצטרפות ל"${meta.name}"`;
   const link = location.origin + location.pathname + "#join=" + key;
-  const safariHint = iosSafari() ? `<div class="card" style="font-size:13.5px;line-height:1.6;margin-bottom:10px">📲 <b>האפליקציה מותקנת אצלך במסך הבית?</b> באייפון היא לא רואה את מה שנפתח בספארי. העתק את הקישור, פתח את האפליקציה, לחץ על ☁️ ובחר "קיבלתי קישור לטיול מחבר".
+  const safariHint = iosSafari() ? `<div class="card" style="font-size:13.5px;line-height:1.6;margin-bottom:10px">📲 <b>האפליקציה מותקנת אצלך במסך הבית?</b> באייפון היא לא רואה את מה שנפתח בספארי. העתק את הקישור, פתח את האפליקציה, לחץ על ☁️ ובחר "הצטרפות לטיול של חבר".
       <button class="small-btn" id="joinCopy" style="width:100%;margin-top:8px">📋 העתקת הקישור</button></div>` : "";
   $("#joinBody").innerHTML = safariHint + `<div class="note">מי אתה ברשימה?</div><div class="chips">${meta.people.map(p => `<button class="chip" data-who="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
     <div class="lbl2">לא ברשימה?</div><div class="add-row"><input id="joinName" placeholder="השם שלך" value="${esc(S.myName||"")}"><button class="small-btn" id="joinNew">הצטרפות</button></div>`;

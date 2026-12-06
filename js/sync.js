@@ -35,11 +35,11 @@ const isShared = e => [e.paidBy, e.from, e.to, ...(e.among||[]), ...Object.keys(
 function metaOut(t){
   const self = t.sync.selfId;
   return { tid:t.id, name:t.name, start:t.start, end:t.end, home:t.home, local:t.local, country:t.country,
-    cats:t.cats||[],
+    cats:t.cats||[], code:t.code||"",
     people:t.people.map(p => p.id === "me" ? {id:self, name:S.myName || "חבר"} : p) };
 }
 function metaIn(t, m, u){
-  for (const k of ["name","start","end","home","local","country","cats"]) if (m[k] !== undefined) t[k] = m[k];
+  for (const k of ["name","start","end","home","local","country","cats","code"]) if (m[k] !== undefined) t[k] = m[k];
   const self = t.sync.selfId;
   (m.people||[]).forEach(p => {
     if (p.id === self) return;
