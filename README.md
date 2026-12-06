@@ -37,7 +37,7 @@ js/
   trips.js      trip settings sheet, switching trips, merging a trip file from a friend
   menu.js       menu: CSV export/import, JSON backup/restore, install hint, trip recap image
   sync.js       cloud sync engine: Firestore REST, end-to-end encryption, push/pull, what is shared
-  sync-ui.js    the sync sheet (turn on, trip link, status) and joining a trip from a link
+  sync-ui.js    the sync sheet (turn on, invite, status) and joining a trip from a link or a pasted link
   applepay.js   Apple Pay: reading the Shortcut inbox, parsing amounts, the setup sheet, the split review sheet
   docs.js       travel documents (tickets, insurance, passport): stored only on this device in IndexedDB, PDFs drawn to images
   ui.js         theme, open/close sheets, tabs, toast, global click handlers
@@ -73,5 +73,5 @@ js/
 
 1. Raise `APP_VERSION` and `APP_DATE` in `js/version.js`. The app shows them at the top, so the user can see which update is running.
 2. If you added a file, add a `<script>` tag for it in `index.html` (at the right position in the order) and add it to `SHELL` in `sw.js`.
-3. Raise `CACHE` in `sw.js` to the same number (`travel-wallet-v15` becomes `v16`), or phones keep showing the old version.
+3. Raise `CACHE` in `sw.js` to the same number (`travel-wallet-v16` becomes `v17`), or phones keep showing the old version.
 4. Commit and push to `main`. GitHub Pages is live in about a minute.

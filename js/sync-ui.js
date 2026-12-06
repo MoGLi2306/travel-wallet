@@ -10,7 +10,10 @@ function renderSync(){
       <br>• ההוצאות המשותפות לא הולכות לאיבוד אם הטלפון מתחלף
       <br><span class="note" style="margin:0">🔒 הכל מוצפן בטלפון לפני שהוא יוצא ממנו. רק מי שיש לו את קישור ההצטרפות יכול לקרוא את הטיול – גם לא השרת. אל תפרסם את הקישור בקבוצות. תמונות קבלות נשארות רק במכשיר.</span></div>
       <div class="field"><label>השם שלך (כך יראו אותך החברים)</label><input id="syName" value="${esc(S.myName||"")}" placeholder="השם שלך"></div>
-      <button class="primary" id="syOn">☁️ הפעלת סנכרון לטיול הזה</button>`;
+      <button class="primary" id="syOn">☁️ הפעלת סנכרון לטיול הזה</button>
+      <div class="lbl2" style="margin-top:14px">חבר כבר פתח טיול?</div>
+      <button class="menu-btn" id="syPaste">🔗<span>קיבלתי קישור לטיול מחבר<small>מדביקים כאן את הקישור שהחבר שלח, ומצטרפים לטיול שלו</small></span></button>`;
+    $("#syPaste").onclick = pasteJoin;
     $("#syOn").onclick = async () => {
       const n = $("#syName").value.trim(); if (!n){ toast("נא לכתוב שם"); $("#syName").focus(); return; }
       S.myName = n; t.sync = {key:newKey(), selfId:"u_" + S.devId, pushedAt:0}; touchMeta(t); t.expenses.forEach(e => { e.updatedAt = e.updatedAt || e.createdAt || Date.now(); });
@@ -26,11 +29,13 @@ function renderSync(){
   el.innerHTML = (t.sync.saved ? "" : keyCard) + `<div class="card" style="margin-bottom:8px"><div class="lbl">מצב</div><div style="font-weight:500;margin-top:2px">${syncing ? "🔄 מסנכרן…" : syncErr ? "⚠️ " + esc(syncErr) : "✅ מסונכרן"}</div>
       <div class="hint">${lastSync ? "סנכרון אחרון " + new Date(lastSync).toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"}) : ""} · ${t.people.length} משתתפים</div></div>
     <button class="menu-btn" id="syInvite">🤝<span>הזמנת חבר לטיול<small>שולח קישור – החבר פותח, בוחר מי הוא, ומתחיל להוסיף</small></span></button>
+    <button class="menu-btn" id="syPaste">🔗<span>קיבלתי קישור לטיול מחבר<small>מדביקים כאן את הקישור שהחבר שלח, ומצטרפים לטיול שלו</small></span></button>
     <button class="menu-btn" id="syAp">🍏<span>חיבור Apple Pay<small>כל תשלום באייפון / שעון נכנס לבד</small></span></button>
     <button class="menu-btn" id="syNow">🔄<span>סנכרון עכשיו</span></button>
     ${t.sync.saved ? `<button class="menu-btn" id="syKey">🔑<span>קישור הטיול (לשחזור)<small>פותחים אותו בטלפון חדש כדי לקבל את הטיול בחזרה</small></span></button>` : ""}
     <button class="menu-btn" id="syOff">⛔<span>ניתוק המכשיר הזה מהסנכרון<small>הטיול נשאר במכשיר ובענן, רק מפסיק להתעדכן כאן</small></span></button>`;
-  $("#syInvite").onclick = () => shareText(`הצטרף לטיול "${t.name}" בארנק טיולים 👇\n${joinLink(t)}`);
+  $("#syInvite").onclick = () => shareText(`הצטרף לטיול "${t.name}" בארנק טיולים 👇\n${joinLink(t)}\n\nכבר יש לך את האפליקציה במסך הבית? העתק את הקישור, ובאפליקציה לחץ על ☁️ ← "קיבלתי קישור לטיול מחבר".`);
+  $("#syPaste").onclick = pasteJoin;
   $("#syNow").onclick = () => syncAll(true);
   const keyCopy = async () => { try { await navigator.clipboard.writeText(joinLink(t)); toast("הקישור הועתק ✓"); } catch(e){ prompt("העתק:", joinLink(t)); } };
   if ($("#syKeyCopy")){
@@ -45,6 +50,18 @@ function renderSync(){
 $("#syncBtn").onclick = () => { renderSync(); openSheet("#syncSheet"); };
 
 /* ---------- joining a trip from a link ---------- */
+// The link can arrive in Safari while the app lives on the home screen (iPhone keeps their storage apart),
+// so the app also takes the link pasted by hand.
+const joinKeyFrom = txt => { const m = String(txt || "").match(/join=([a-z0-9]{16,})/) || String(txt || "").trim().match(/^([a-z0-9]{16,})$/); return m && m[1]; };
+async function pasteJoin(){
+  let txt = "";
+  try { txt = await navigator.clipboard.readText(); } catch(e){}
+  if (!joinKeyFrom(txt)) txt = prompt("הדבק כאן את הקישור שהחבר שלח:") || "";
+  const key = joinKeyFrom(txt);
+  if (!key){ if (txt) toast("זה לא נראה כמו קישור לטיול"); return; }
+  closeSheets(); location.hash = "join=" + key; handleJoin();
+}
+const iosSafari = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;
 async function handleJoin(){
   const m = location.hash.match(/join=([a-z0-9]{16,})/); if (!m || handleJoin.busy === m[1]) return;
   handleJoin.busy = m[1]; setTimeout(() => { handleJoin.busy = null; }, 3000);
@@ -58,7 +75,10 @@ async function handleJoin(){
     meta = await unseal(ck, d.fields.c.stringValue, "meta"); if (!meta) throw new Error("הקישור לא תקין"); }
   catch(e){ $("#joinBody").innerHTML = `<div class="empty">לא הצלחתי לטעון את הטיול<br><small>${esc(e.message)}</small></div>`; return; }
   $("#joinTitle").textContent = `הצטרפות ל"${meta.name}"`;
-  $("#joinBody").innerHTML = `<div class="note">מי אתה ברשימה?</div><div class="chips">${meta.people.map(p => `<button class="chip" data-who="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
+  const link = location.origin + location.pathname + "#join=" + key;
+  const safariHint = iosSafari() ? `<div class="card" style="font-size:13.5px;line-height:1.6;margin-bottom:10px">📲 <b>האפליקציה מותקנת אצלך במסך הבית?</b> באייפון היא לא רואה את מה שנפתח בספארי. העתק את הקישור, פתח את האפליקציה, לחץ על ☁️ ובחר "קיבלתי קישור לטיול מחבר".
+      <button class="small-btn" id="joinCopy" style="width:100%;margin-top:8px">📋 העתקת הקישור</button></div>` : "";
+  $("#joinBody").innerHTML = safariHint + `<div class="note">מי אתה ברשימה?</div><div class="chips">${meta.people.map(p => `<button class="chip" data-who="${esc(p.id)}">${esc(p.name)}</button>`).join("")}</div>
     <div class="lbl2">לא ברשימה?</div><div class="add-row"><input id="joinName" placeholder="השם שלך" value="${esc(S.myName||"")}"><button class="small-btn" id="joinNew">הצטרפות</button></div>`;
   const finish = async (selfId, name) => {
     if (name) S.myName = name;
@@ -69,6 +89,7 @@ async function handleJoin(){
     S.trips.push(t); S.current = t.id; delete S.fresh;
     save(); closeSheets(); fillCurSelects(); render(); await syncAll(); toast(`🤝 הצטרפת ל"${t.name}"`);
   };
+  if ($("#joinCopy")) $("#joinCopy").onclick = async () => { try { await navigator.clipboard.writeText(link); toast("הקישור הועתק ✓ עכשיו פתח את האפליקציה"); } catch(e){ prompt("העתק:", link); } };
   $$("#joinBody [data-who]").forEach(b => b.onclick = () => finish(b.dataset.who, meta.people.find(p => p.id === b.dataset.who).name));
   $("#joinNew").onclick = () => { const n = $("#joinName").value.trim(); if (!n){ toast("נא לכתוב שם"); return; } finish("u_" + S.devId, n); };
 }
