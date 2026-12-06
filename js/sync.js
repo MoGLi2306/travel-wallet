@@ -2,7 +2,9 @@
    trips/{key}            meta doc  {j: JSON of trip settings + people, u: updatedAt}
    trips/{key}/x/{id}     one doc per expense {j: JSON, u: updatedAt}  ({deleted:true} = removed)
    trips/{key}/inbox/{id} Apple Pay payments posted by an iPhone Shortcut
-   Locally each user is "me"; in the cloud each user has a stable id (t.sync.selfId). */
+   Locally each user is "me"; in the cloud each user has a stable id (t.sync.selfId).
+   Only what involves another person is shared. An expense that is mine alone never leaves this phone
+   (pushTrip sends a delete in its place), and the budget stays per person. */
 const CFG = window.TW_CONFIG || {};
 const syncReady = () => !!(CFG.projectId && CFG.apiKey);
 const FSBASE = () => `https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents`;
@@ -28,14 +30,16 @@ function mapExp(e, map){
   c.splitV = mo(c.splitV); c.payers = mo(c.payers);
   return c;
 }
+// true when the row involves someone besides me (a split, a payment for someone, a transfer)
+const isShared = e => [e.paidBy, e.from, e.to, ...(e.among||[]), ...Object.keys(e.payers||{})].some(id => id && id !== "me");
 function metaOut(t){
   const self = t.sync.selfId;
-  return { tid:t.id, name:t.name, start:t.start, end:t.end, budget:t.budget, budgetMode:t.budgetMode, home:t.home, local:t.local, country:t.country,
-    cats:t.cats||[], catBudgets:t.catBudgets||{},
+  return { tid:t.id, name:t.name, start:t.start, end:t.end, home:t.home, local:t.local, country:t.country,
+    cats:t.cats||[],
     people:t.people.map(p => p.id === "me" ? {id:self, name:S.myName || "חבר"} : p) };
 }
 function metaIn(t, m, u){
-  for (const k of ["name","start","end","budget","budgetMode","home","local","country","cats","catBudgets"]) if (m[k] !== undefined) t[k] = m[k];
+  for (const k of ["name","start","end","home","local","country","cats"]) if (m[k] !== undefined) t[k] = m[k];
   const self = t.sync.selfId;
   (m.people||[]).forEach(p => {
     if (p.id === self) return;
@@ -78,11 +82,15 @@ async function pushTrip(t){
   const s = t.sync, started = Date.now(), since = s.pushedAt || 0, writes = [], {path:P, ck} = await tc(t);
   if ((t.metaU||0) >= since || !since) writes.push(await wr(ck, `trips/${P}`, "meta", metaOut(t), t.metaU || started));
   const out = idMap(t,"out");
-  for (const e of t.expenses.filter(e => (e.updatedAt||e.createdAt||0) >= since || !since)){ const c = mapExp(e,out); c.photo = false;
-    writes.push(await wr(ck, `trips/${P}/x/${e.id}`, e.id, c, e.updatedAt || e.createdAt || started)); }
+  const firstPrivate = !s.privV; // once: remove personal rows that older versions already uploaded
+  for (const e of t.expenses.filter(e => (e.updatedAt||e.createdAt||0) >= since || !since || (firstPrivate && !isShared(e)))){
+    const u = e.updatedAt || e.createdAt || started;
+    if (!isShared(e)){ writes.push(await wr(ck, `trips/${P}/x/${e.id}`, e.id, {deleted:true}, u)); continue; }
+    const c = mapExp(e,out); c.photo = false;
+    writes.push(await wr(ck, `trips/${P}/x/${e.id}`, e.id, c, u)); }
   for (const id of (t.tomb||[])) writes.push(await wr(ck, `trips/${P}/x/${id}`, id, {deleted:true}, started));
   for (let i = 0; i < writes.length; i += 400) await fsReq("POST", `${FSBASE()}:commit`, {writes:writes.slice(i,i+400)});
-  s.pushedAt = started; t.tomb = [];
+  s.pushedAt = started; s.privV = 1; t.tomb = [];
   return writes.length;
 }
 // "…:05.12Z" and "…:05.123456Z" must compare correctly as text: pad the fraction to 9 digits
@@ -103,7 +111,7 @@ async function pullTrip(t){
       const id = d.name.split("/").pop(), u = +d.fields.u.integerValue, data = d.fields.c ? await unseal(ck, d.fields.c.stringValue, id) : null;
       if (!data) continue;
       const i = t.expenses.findIndex(x => x.id === id);
-      if (data.deleted){ if (i >= 0 && (t.expenses[i].updatedAt||0) <= u){ t.expenses.splice(i,1); changed = true; } continue; }
+      if (data.deleted){ if (i >= 0 && isShared(t.expenses[i]) && (t.expenses[i].updatedAt||0) <= u){ t.expenses.splice(i,1); changed = true; } continue; }
       if ((t.tomb||[]).includes(id)) continue;
       const e = mapExp(data, inMap); e.id = id; e.updatedAt = u;
       if (i < 0){ t.expenses.push(e); changed = true; }
@@ -115,6 +123,7 @@ async function pullTrip(t){
   for (const d of ((ib && ib.documents) || [])){
     const did = d.name.split("/").pop(), id = "ap_" + did, f = d.fields || {};
     const val = k => (f[k] && (f[k].stringValue ?? f[k].doubleValue ?? f[k].integerValue)) ?? "";
+    if (val("by") && inMap[val("by")] !== "me") continue; // another member's payment: their own phone adds it
     if (!t.expenses.some(x => x.id === id) && !(t.tomb||[]).includes(id)){
       const money = parseMoney(String(val("amount")), t);
       if (money){
@@ -192,9 +201,9 @@ function renderSync(){
   if (!syncReady()){ el.innerHTML = `<div class="card" style="line-height:1.7">השרת עוד לא חובר לאפליקציה.<br><span class="note" style="margin:0">צריך פעם אחת להגדיר פרויקט Firebase ולמלא את הקובץ config.js.</span></div>`; return; }
   if (!t.sync){
     el.innerHTML = `<div class="card" style="line-height:1.7;margin-bottom:8px">כשמפעילים סנכרון, הטיול "<b>${esc(t.name)}</b>" נשמר בענן:
-      <br>• כל מי שבטיול רואה ומוסיף הוצאות מהטלפון שלו, והכל מתעדכן אצל כולם
+      <br>• הוצאות משותפות (חלוקה, החזרים, מי שילם על מי) מתעדכנות לבד אצל כל מי שבטיול<br>• הוצאה שהיא רק שלך נשארת רק בטלפון שלך, וגם התקציב של כל אחד אישי
       <br>• אפשר לחבר Apple Pay כך שכל תשלום ייכנס לבד
-      <br>• הנתונים לא הולכים לאיבוד אם הטלפון מתחלף
+      <br>• ההוצאות המשותפות לא הולכות לאיבוד אם הטלפון מתחלף
       <br><span class="note" style="margin:0">🔒 הכל מוצפן בטלפון לפני שהוא יוצא ממנו. רק מי שיש לו את קישור ההצטרפות יכול לקרוא את הטיול – גם לא השרת. אל תפרסם את הקישור בקבוצות. תמונות קבלות נשארות רק במכשיר.</span></div>
       <div class="field"><label>השם שלך (כך יראו אותך החברים)</label><input id="syName" value="${esc(S.myName||"")}" placeholder="השם שלך"></div>
       <button class="primary" id="syOn">☁️ הפעלת סנכרון לטיול הזה</button>`;
@@ -206,7 +215,7 @@ function renderSync(){
   }
   const keyCard = `<div class="card keycard" style="margin-bottom:8px">
       <div style="font-weight:700;margin-bottom:4px">🔑 שמור את קישור הטיול</div>
-      <div style="font-size:13.5px;line-height:1.6">הקישור הוא גם המפתח שפותח את ההצפנה. אם הטלפון יאבד – פותחים אותו בטלפון חדש, בוחרים את השם שלך, והכל חוזר.
+      <div style="font-size:13.5px;line-height:1.6">הקישור הוא גם המפתח שפותח את ההצפנה. אם הטלפון יאבד – פותחים אותו בטלפון חדש, בוחרים את השם שלך, וההוצאות המשותפות חוזרות. הוצאות אישיות שמורות רק בטלפון, ולהן יש "גיבוי מלא" בתפריט.
       <b>בלי הקישור אי אפשר לשחזר את הטיול</b> – גם לא אנחנו. שמור אותו ב-Notes / בהודעה לעצמך, ואל תפרסם אותו בקבוצות.</div>
       <div class="row2" style="margin-top:10px"><button class="small-btn" id="syKeyCopy">📋 העתקה</button><button class="small-btn" id="syKeyShare">📤 שליחה לעצמי</button></div>
       ${t.sync.saved ? "" : `<button class="small-btn alt" id="syKeyOk" style="width:100%;margin-top:8px">שמרתי ✓</button>`}</div>`;
@@ -249,7 +258,7 @@ async function handleJoin(){
     <div class="lbl2">לא ברשימה?</div><div class="add-row"><input id="joinName" placeholder="השם שלך" value="${esc(S.myName||"")}"><button class="small-btn" id="joinNew">הצטרפות</button></div>`;
   const finish = async (selfId, name) => {
     if (name) S.myName = name;
-    const t = { id: S.trips.some(x => x.id === meta.tid) ? uid() : meta.tid, name:meta.name, people:[{id:"me", name:"אני"}], cats:[], catBudgets:{}, expenses:[], tomb:[],
+    const t = { id: S.trips.some(x => x.id === meta.tid) ? uid() : meta.tid, name:meta.name, people:[{id:"me", name:"אני"}], budget:0, budgetMode:"mine", cats:[], catBudgets:{}, expenses:[], tomb:[],
       sync:{key, selfId, pushedAt:Date.now()} };
     metaIn(t, meta, 0);
     if (name){ touchMeta(t); t.sync.pushedAt = 0; }

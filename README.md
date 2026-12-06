@@ -61,10 +61,11 @@ js/
 - **Shared globals, fixed order.** The files are classic `<script>` tags, not modules, and they share one global scope. `index.html` loads them in the order listed above. Code that runs while a file loads may only use things from the same file or an earlier one. Code inside functions and click handlers may use anything. All startup calls live in `boot.js`, which loads last.
 - **State.** Everything is in one object `S`, saved to localStorage under `travel-wallet-v2`. After changing data call `save()`, then `render()`. `save()` also schedules a sync.
 - **Money.** Every expense keeps its original `amount` and `cur`, plus `hv`, the value in the trip's home currency at that day's rate. Old rows are never re-converted.
-- **Sync.** No Firebase SDK; `fsReq` calls the Firestore REST API. A trip lives at `trips/{path}`: `path` is a hash of the trip key, and the data is AES-GCM encrypted with a second key also derived from it (`tc`, `seal`, `unseal`). The server only ever sees encrypted data. The join link `#join=KEY` holds the key. The Apple Pay Shortcut posts plain payments to `trips/{path}/inbox`; the app reads them in `pullTrip`, encrypts them as expenses, then deletes them from the inbox.
+- **Sync.** No Firebase SDK; `fsReq` calls the Firestore REST API. A trip lives at `trips/{path}`: `path` is a hash of the trip key, and the data is AES-GCM encrypted with a second key also derived from it (`tc`, `seal`, `unseal`). The server only ever sees encrypted data. The join link `#join=KEY` holds the key. The Apple Pay Shortcut posts plain payments to `trips/{path}/inbox`; the app reads them in `pullTrip`, encrypts them as expenses, then deletes them from the inbox. Each phone takes only its own payments (field `by`).
+- **What is shared.** Only rows that involve another person sync: a split, a payment for someone, a transfer (`isShared` in `js/sync.js`). A row that is mine alone stays on this phone; `pushTrip` writes a delete in its place, so it also disappears from the cloud if it was shared before. Budget, budget mode and category budgets are per person and do not sync.
 
 ## Releasing
 
 1. If you added a file, add a `<script>` tag for it in `index.html` (at the right position in the order) and add it to `SHELL` in `sw.js`.
-2. Raise `CACHE` in `sw.js` (`travel-wallet-v13` becomes `v14`), or phones keep showing the old version.
+2. Raise `CACHE` in `sw.js` (`travel-wallet-v14` becomes `v15`), or phones keep showing the old version.
 3. Commit and push to `main`. GitHub Pages is live in about a minute.
