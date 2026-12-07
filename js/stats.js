@@ -39,9 +39,9 @@ function renderStats(t, st){
   const bl = st.dailyBudget ? `<line x1="0" x2="${W}" y1="${10+H-st.dailyBudget/mx*H}" y2="${10+H-st.dailyBudget/mx*H}" stroke="var(--warn)" stroke-dasharray="5 4" stroke-width="1.5"/>` : "";
 
   const group = (f) => { const m = {}; st.ex.forEach(e => { const kk = f(e); if (kk) m[kk] = (m[kk]||0) + costOf(t,e); }); return Object.entries(m).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]); };
-  const byCountry = group(e => e.country || t.country || "לא צוין").map(([n,v],i) => ({n,v,c:CAT_COLORS[i%CAT_COLORS.length]}));
+  const byCountry = group(e => e.country || countryOf(t, e.date) || "לא צוין").map(([n,v],i) => ({n,v,c:CAT_COLORS[i%CAT_COLORS.length]}));
   // per-day cost by country: days = dates with spending there (flights and pre-paid items marked "not daily" are left out)
-  const cDays = {}; st.ex.filter(e => !e.excl).forEach(e => { const k = e.country || t.country || "לא צוין"; const o = cDays[k] = cDays[k] || {v:0, d:new Set()}; o.v += costOf(t,e); o.d.add(e.date); });
+  const cDays = {}; st.ex.filter(e => !e.excl).forEach(e => { const k = e.country || countryOf(t, e.date) || "לא צוין"; const o = cDays[k] = cDays[k] || {v:0, d:new Set()}; o.v += costOf(t,e); o.d.add(e.date); });
   byCountry.forEach(r => { const o = cDays[r.n]; if (o && o.d.size) r.n = `${r.n} · ${fmt0(o.v / o.d.size)} ליום · ${o.d.size} ${o.d.size === 1 ? "יום" : "ימים"}`; });
   // months: total and average per trip day (days without spending count too)
   const mDays = {};

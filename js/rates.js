@@ -18,7 +18,7 @@ function fillCurSelects(){
   const t = trip();
   const recent = [...new Set(t.expenses.slice(-30).reverse().map(e => e.cur))];
   const ids = ["#fCur","#tHome","#tLocal","#cvAc","#cvBc"], keep = ids.map(s => $(s).value);
-  $("#fCur").innerHTML = $("#cvAc").innerHTML = $("#cvBc").innerHTML = curOptions([t.local, t.home, ...recent]);
+  $("#fCur").innerHTML = $("#cvAc").innerHTML = $("#cvBc").innerHTML = curOptions([localOf(t), t.home, ...recent]);
   $("#tHome").innerHTML = $("#tLocal").innerHTML = curOptions(["ILS","USD","EUR"]);
   ids.forEach((s,i) => { if (keep[i]) $(s).value = keep[i]; });
 }

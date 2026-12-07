@@ -21,7 +21,7 @@ async function ingestInbox(t, P, inMap){
         const apLoc = isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln) ? {lat:rnd4(la), lng:rnd4(ln)} : null;
         t.expenses.push({ id, type:"expense", createdAt:Date.now(), updatedAt:Date.now(), date:when, desc:merchant || "Apple Pay", cat:guessMerchant(t, merchant),
           cur:money.cur, amount:money.amount, rate, hv:r2(money.amount*rate), paidBy:by, among:[by], splitMode:"equal", paid:"paid", due:"", pay:"apple",
-          days:1, excl:false, country:t.country||"", notes:val("card") ? `כרטיס ${val("card")}` : "", ap:true, loc:apLoc, apNew: others(t).length > 0 });
+          days:1, excl:false, country:countryOf(t, when), notes:val("card") ? `כרטיס ${val("card")}` : "", ap:true, loc:apLoc, apNew: others(t).length > 0 });
         changed = true;
         if (apLoc){ const ne = t.expenses.at(-1); geoGet(apLoc).then(info => onPlace(ne, info)); }
       }
@@ -37,13 +37,13 @@ function parseMoney(str, t){
   let cur = null;
   for (const [k,v] of syms) if (s.includes(k)){ cur = v; break; }
   const code = s.match(/\b([A-Z]{3})\b/); if (code && (S.rates.r[code[1]] || FALLBACK[code[1]])) cur = code[1];
-  if (cur === "$") cur = ["ARS","MXN","COP","CLP","AUD","CAD","NZD","SGD","HKD","TWD","USD"].includes(t.local) ? t.local : "USD";
+  if (cur === "$") cur = ["ARS","MXN","COP","CLP","AUD","CAD","NZD","SGD","HKD","TWD","USD"].includes(localOf(t)) ? localOf(t) : "USD";
   const m = s.match(/\d[\d.,\s]*\d|\d/); if (!m) return null;
   let n = m[0].replace(/\s/g,"");
   const last = Math.max(n.lastIndexOf("."), n.lastIndexOf(","));
   if (last >= 0 && n.length - last - 1 <= 2) n = n.slice(0,last).replace(/[.,]/g,"") + "." + n.slice(last+1); else n = n.replace(/[.,]/g,"");
   const amount = parseFloat(n);
-  return amount > 0 ? {amount, cur: cur || t.local || t.home} : null;
+  return amount > 0 ? {amount, cur: cur || localOf(t)} : null;
 }
 function guessMerchant(t, m){
   const d = m.toLowerCase();

@@ -3,8 +3,8 @@ let D = null, editing = null, catTouched = false, rateEdited = false;
 const amt = () => evalAmount($("#fAmount").value);
 const totalAmt = () => { const a = amt(); return a > 0 ? a * (1 + (D && D.type === "expense" ? (D.tip||0) : 0)/100) : 0; };
 function blankDraft(t){
-  return { type:"expense", amount:"", cur:S.lastCur && S.lastCur[t.id] || t.local || t.home, desc:"", cat:"אחר", date:today(), days:1, pay:S.lastPay || "card",
-    paid:"paid", due:"", paidBy:"me", among:["me"], splitMode:"equal", splitV:{}, payers:{}, tip:0, country:t.country||"", excl:false, notes:"", loc:null, photo:false, from:"", to:"me", rate:null };
+  return { type:"expense", amount:"", cur:lastCurOf(t) || localOf(t), desc:"", cat:"אחר", date:today(), days:1, pay:S.lastPay || "card",
+    paid:"paid", due:"", paidBy:"me", among:["me"], splitMode:"equal", splitV:{}, payers:{}, tip:0, country:countryOf(t), excl:false, notes:"", loc:null, photo:false, from:"", to:"me", rate:null };
 }
 function openExp(e, preset){
   const t = trip();
@@ -20,7 +20,7 @@ function openExp(e, preset){
   $("#fDays").value = D.days || 1; $("#fPaid").value = D.paid || "paid"; $("#fDue").value = D.due || ""; $("#fCountry").value = D.country || "";
   $("#fExcl").checked = !!D.excl; $("#fNotes").value = D.notes || ""; $("#fFee").value = "";
   $("#delExp").hidden = !e;
-  $("#fMore").open = !!(e && (e.tip || (e.days||1) > 1 || e.paid === "unpaid" || e.notes || e.photo || e.excl || (e.country && e.country !== t.country)));
+  $("#fMore").open = !!(e && (e.tip || (e.days||1) > 1 || e.paid === "unpaid" || e.notes || e.photo || e.excl || (e.country && e.country !== countryOf(t, e.date))));
   drawForm();
   if (e && e.photo) idb.get(e.id).then(u => { if (u && D && editing === e){ D.photoData = u; showPhoto(u); } }).catch(()=>{});
   else showPhoto(null);
@@ -222,7 +222,7 @@ $("#saveExp").onclick = async () => {
       tip:D.tip || 0, base:D.tip ? base : null, country:$("#fCountry").value.trim(), excl:$("#fExcl").checked, loc:D.loc || null };
     S.lastPay = D.pay;
   }
-  S.lastCur = S.lastCur || {}; S.lastCur[t.id] = cur;
+  setLastCur(t, cur);
   let e;
   if (editing){ e = editing; for (const k of Object.keys(e)) if (!["id","createdAt","photo"].includes(k)) delete e[k]; Object.assign(e, data); }
   else { e = { id:uid(), createdAt:Date.now(), ...data }; t.expenses.push(e); autoLoc(e); }
@@ -232,7 +232,7 @@ $("#saveExp").onclick = async () => {
   const fee = parseFloat($("#fFee").value);
   if (D.type === "cash" && fee > 0 && !editing)
     t.expenses.push({ id:uid(), createdAt:Date.now()+1, updatedAt:Date.now(), type:"expense", date:e.date, desc:"עמלת משיכה", cat:"עמלות", cur:t.home, amount:fee, rate:1, hv:fee,
-      paidBy:"me", among:["me"], splitMode:"equal", paid:"paid", due:"", pay:"card", days:1, excl:false, country:t.country||"", notes:"" });
+      paidBy:"me", among:["me"], splitMode:"equal", paid:"paid", due:"", pay:"card", days:1, excl:false, country:countryOf(t), notes:"" });
   save(); closeSheets(); render();
   const k = sh(e), net = (k.paid.me||0) - (k.share.me||0), al = budgetAlert(t,e);
   toast((e.type === "transfer" ? `✅ ${pname(t,e.from)} העביר ${fmt(e.hv)} ל${pname(t,e.to)}`

@@ -26,7 +26,7 @@ function parseQuick(text, t){
     out.amount = a;
     const cw = (m[4] || m[1] || "").trim();
     const code = CUR_WORDS[cw] || CUR_WORDS[cw.toLowerCase()] || (cw && (S.rates.r[cw.toUpperCase()] || FALLBACK[cw.toUpperCase()]) ? cw.toUpperCase() : null);
-    out.cur = code || (S.lastCur && S.lastCur[t.id]) || t.local || t.home;
+    out.cur = code || lastCurOf(t) || localOf(t);
     s = s.replace(m[0], " ");
   }
   out.desc = s.replace(/\s+(על|ב|של)\s*$/,"").replace(/^\s*(על|ב)\s+/,"").replace(/\s+/g," ").trim();
@@ -46,8 +46,8 @@ function quickAdd(){
     : p.type === "cash"
     ? { id:uid(), createdAt:now, updatedAt:now, type:"cash", date:p.date, desc:p.desc, cur:p.cur, amount:p.amount, rate, hv:r2(p.amount*rate), notes:"" }
     : { id:uid(), createdAt:now, updatedAt:now, type:"expense", date:p.date, desc:p.desc, cat:p.cat, cur:p.cur, amount:total, base:p.tip ? p.amount : null, tip:p.tip||0, rate, hv:r2(total*rate),
-        paidBy:p.paidBy, among:p.among, splitMode:"equal", paid:p.paid, due:"", pay:p.pay || S.lastPay || "card", days:1, excl:false, country:t.country||"", notes:"" };
-  t.expenses.push(e); S.lastCur = S.lastCur || {}; S.lastCur[t.id] = p.cur; save(); render(); $("#qa").value = ""; autoLoc(e);
+        paidBy:p.paidBy, among:p.among, splitMode:"equal", paid:p.paid, due:"", pay:p.pay || S.lastPay || "card", days:1, excl:false, country:countryOf(t, p.date), notes:"" };
+  t.expenses.push(e); setLastCur(t, p.cur); save(); render(); $("#qa").value = ""; autoLoc(e);
   const k = sh(e), net = (k.paid.me||0) - (k.share.me||0), al = budgetAlert(t,e);
   toast((e.type === "transfer" ? `✅ ${pname(t,e.from)} → ${pname(t,e.to)} ${fmt(e.hv)}` :
     e.type === "cash" ? `✅ ${fmt(e.amount,e.cur)} נכנסו לארנק המזומן` :
@@ -69,12 +69,12 @@ if (SR){
     mic.classList.add("rec"); rec.start();
   };
 }
-$("#cashAdd").onclick = () => openExp(null, {type:"cash", cur:trip().local || trip().home});
+$("#cashAdd").onclick = () => openExp(null, {type:"cash", cur:localOf(trip())});
 
 /* ================= converter ================= */
 function openConv(){
   const t = trip(); fillCurSelects();
-  if (!$("#cvAc").dataset.init){ $("#cvAc").value = t.local || "USD"; $("#cvBc").value = t.home; $("#cvAc").dataset.init = 1; }
+  if (!$("#cvAc").dataset.init){ $("#cvAc").value = localOf(t); $("#cvBc").value = t.home; $("#cvAc").dataset.init = 1; }
   convCalc("A"); openSheet("#convSheet"); setTimeout(() => $("#cvA").focus(), 260);
 }
 function convCalc(from){

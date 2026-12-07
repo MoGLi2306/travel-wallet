@@ -54,7 +54,7 @@ function render(){
   if (cash) $("#cashList").innerHTML = Object.entries(cash).map(([c,v]) => `<b class="num ${v < 0 ? "neg" : ""}">${fmt(v,c)}</b>`).join("");
 
   if (!qaHintUser) $("#qaHint").hidden = !!T.expenses.length;
-  $("#qa").placeholder = `הוספה מהירה: קפה 15 ${curName(t.local) || t.local}${others(t)[0] ? " " + others(t)[0].name + " שילם" : ""}`;
+  $("#qa").placeholder = `הוספה מהירה: קפה 15 ${curName(localOf(T)) || localOf(T)}${others(t)[0] ? " " + others(t)[0].name + " שילם" : ""}`;
   renderSegBar(T); renderFavs(T); renderFilters(T); renderApBanner(T); renderCcBanner(T); renderFeed(t, st); if (typeof setSyncIcon === "function") setSyncIcon();
   if (tab === "stats") renderStats(t, st);
   if (tab === "group") renderGroup(T);
@@ -77,7 +77,7 @@ function renderFavs(t){
     const x = f[+b.dataset.fav], src = x.e, same = x.tr === t;
     const rate = src.cur === t.home ? 1 : rateTo(src.cur, t.home);
     const e = { ...JSON.parse(JSON.stringify(src)), id:uid(), date:today(), rate, hv:r2(src.amount*rate), photo:false, loc:null, notes:"", paid:"paid", due:"", createdAt:Date.now(), updatedAt:Date.now() };
-    if (!same){ Object.assign(e, {paidBy:"me", among:["me"], splitMode:"equal", splitV:null, payers:null, country:t.country||""}); }
+    if (!same){ Object.assign(e, {paidBy:"me", among:["me"], splitMode:"equal", splitV:null, payers:null, country:countryOf(t)}); }
     t.expenses.push(e); save(); render(); autoLoc(e);
     const al = budgetAlert(t,e);
     toast(`⚡ ${e.desc} ${fmt(e.amount,e.cur)} נוסף להיום${al ? "\n" + al : ""}`, "עריכה", () => openExp(e));
@@ -185,7 +185,7 @@ function itemHTML(t,e){
       <div class="amt"><b class="num">+${fmt(e.amount,e.cur)}</b>${e.cur!==t.home?`<span class="num">≈ ${fmt(e.hv)}</span>`:""}</div></div>`;
   }
   const C = catOf(t,e.cat), P = payOf(e.pay);
-  const meta = [others(t).length ? esc(splitLabel(t,e)) : "", P ? (P.id === "apple" ? "Apple Pay" : P.n) : "", e.days > 1 ? `מחולק ל-${e.days} ימים` : "", e.tip ? `טיפ ${e.tip}%` : "", e.country && e.country !== t.country ? esc(e.country) : "", e.photo ? "יש קבלה" : ""].filter(Boolean).join(", ");
+  const meta = [others(t).length ? esc(splitLabel(t,e)) : "", P ? (P.id === "apple" ? "Apple Pay" : P.n) : "", e.days > 1 ? `מחולק ל-${e.days} ימים` : "", e.tip ? `טיפ ${e.tip}%` : "", e.country && e.country !== countryOf(t, e.date) ? esc(e.country) : "", e.photo ? "יש קבלה" : ""].filter(Boolean).join(", ");
   const mine = sh(e).share.me || 0;
   return `<div class="item" data-id="${e.id}"><div class="ic" style="background:${C.c}22">${C.ic}</div>
     <div class="mid"><div class="t">${esc(e.desc || e.cat)}${e.paid==="unpaid"?`<span class="tag">טרם ירד${e.due?" · "+heDate(e.due,{day:"numeric",month:"numeric"}):""}</span>`:""}${e.excl?`<span class="tag g">לא בממוצע</span>`:""}</div>

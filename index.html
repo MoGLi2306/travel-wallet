@@ -169,9 +169,9 @@
   </div>
   <div class="row2">
     <div class="field"><label>מטבע הבית</label><select id="tHome"></select></div>
-    <div class="field"><label>מטבע מקומי (ברירת מחדל)</label><select id="tLocal"></select></div>
+    <div class="field"><label>מטבע מקומי (כשאין חלק)</label><select id="tLocal"></select></div>
   </div>
-  <div class="field"><label>מדינה (ברירת מחדל להוצאות)</label><input id="tCountry" list="countryList" placeholder="ברזיל"></div>
+  <div class="field"><label>מדינה (כשאין חלק)</label><input id="tCountry" list="countryList" placeholder="ברזיל"></div>
   <button class="menu-btn" id="tSegs">🗺️<span>חלוקה לתתי-טיולים<small>מדינות, ערים או כל חלוקה אחרת, עם סטטיסטיקה לכל חלק</small></span></button>
   <div class="field" id="tPeopleWrap"><label>חברים לטיול (מופרדים בפסיק)</label><input id="tPeople" placeholder="דנה, יוסי"></div>
   <button class="primary" id="saveTrip">שמירה</button>
@@ -182,7 +182,7 @@
 <div class="sheet" id="segSheet" role="dialog" aria-label="חלקי הטיול">
   <div class="grab"></div>
   <h2>🗺️ חלקי הטיול</h2>
-  <div class="note">כל הוצאה נכנסת לחלק לפי התאריך שלה. בפס שמתחת לשם הטיול בוחרים חלק, או "כל הטיול".</div>
+  <div class="note">כל הוצאה נכנסת לחלק לפי התאריך שלה. המטבע והמדינה של החלק נבחרים לבד בהוצאה חדשה בתאריכים שלו. בפס שמתחת לשם הטיול בוחרים חלק, או "כל הטיול".</div>
   <div id="segList"></div>
   <div class="row2 seg-actions"><button class="small-btn alt" id="segAdd">＋ חלק חדש</button><button class="small-btn alt" id="segAuto">🌎 לפי מדינות</button></div>
   <button class="primary" id="segSave">שמירה</button>

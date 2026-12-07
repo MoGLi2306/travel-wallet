@@ -27,11 +27,11 @@ const CC_CUR = {BR:"BRL",AR:"ARS",CL:"CLP",PE:"PEN",BO:"BOB",CO:"COP",EC:"USD",U
 function onPlace(e, info){
   const t = S.trips.find(x => x.expenses.includes(e)); if (!t || !info || !info.c) return;
   // the expense's country follows where it really happened (unless it was set by hand)
-  if ((!e.country || e.country === t.country) && e.country !== info.c){ e.country = info.c; e.updatedAt = Date.now(); save(); }
+  if ((!e.country || e.country === countryOf(t, e.date)) && e.country !== info.c){ e.country = info.c; e.updatedAt = Date.now(); save(); }
   const cur = CC_CUR[info.cc];
   t.ccSeen = t.ccSeen || {};
-  if (!cur || t.ccSeen[info.cc] || (t.local === cur && t.country === info.c)) return;
-  if (t.local === cur){ t.ccSeen[info.cc] = 1; save(); return; }
+  if (!cur || t.ccSeen[info.cc] || (localOf(t, e.date) === cur && countryOf(t, e.date) === info.c)) return;
+  if (localOf(t, e.date) === cur){ t.ccSeen[info.cc] = 1; save(); return; }
   t.ccAsk = {cc:info.cc, c:info.c, cur}; save(); render();
 }
 function renderCcBanner(t){
@@ -39,7 +39,8 @@ function renderCcBanner(t){
   b.hidden = !a; if (!a) return;
   b.innerHTML = `<span>נראה שהגעת ל${esc(a.c)}. לעבור למטבע <b>${esc(curName(a.cur))}</b>?</span>
     <button class="small-btn" id="ccYes">החלפה</button><button class="small-btn alt" id="ccNo" aria-label="לא עכשיו">✕</button>`;
-  $("#ccYes").onclick = () => { t.local = a.cur; t.country = a.c; t.ccSeen = t.ccSeen || {}; t.ccSeen[a.cc] = 1; delete t.ccAsk; touchMeta(t); save(); fillCurSelects(); render();
+  // switch the part we are in now (segsOf keeps the same objects), or the whole trip when there are no parts
+  $("#ccYes").onclick = () => { const o = segAt(t, today()) || t; o.local = a.cur; o.country = a.c; t.ccSeen = t.ccSeen || {}; t.ccSeen[a.cc] = 1; delete t.ccAsk; touchMeta(t); save(); fillCurSelects(); render();
     toast(`✓ מעכשיו ההוצאות ב${curName(a.cur)}, ובמדינה ${a.c}`); };
   $("#ccNo").onclick = () => { t.ccSeen = t.ccSeen || {}; t.ccSeen[a.cc] = 1; delete t.ccAsk; save(); render(); };
 }
