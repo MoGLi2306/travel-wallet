@@ -70,6 +70,7 @@ function renderStats(t, st){
     <div style="margin-top:8px">${barRows(catRows, st.total, true)}</div>
     ${days.length ? `<div class="sec"><span>לפי יום</span><span>${st.dailyBudget?"קו כתום = יעד יומי":""}</span></div>
       <div class="card" style="padding:6px"><div class="chart-scroll" id="dayChart"><svg width="${W}" height="${H+34}">${bl}${bars}</svg></div></div>` : ""}
+    ${!t.seg && (t.segs||[]).length ? `<div class="sec"><span>לפי חלקי הטיול</span><span>לחץ על חלק בפס למעלה לפירוט</span></div>${barRows(segRows(t), sum(segRows(t), r => r.v))}` : ""}
     ${byMonth.length > 1 ? `<div class="sec"><span>לפי חודש</span><span>ממוצע ליום כולל ימים בלי הוצאות</span></div>${barRows(byMonth, st.total)}` : ""}
     ${byWd.length > 1 ? `<div class="sec"><span>ממוצע לפי יום בשבוע</span></div>${barRows(byWd, sum(byWd,r=>r.v))}` : ""}
     ${byCountry.length > 1 || (byCountry[0] && byCountry[0].n !== "לא צוין") ? `<div class="sec"><span>לפי מדינה</span></div>${barRows(byCountry, st.total)}` : ""}

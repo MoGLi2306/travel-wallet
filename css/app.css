@@ -264,3 +264,26 @@ header{background:linear-gradient(160deg,#0f766e,#0b4f49 75%);color:#fff;padding
 .ver{font-size:10.5px;opacity:.6;margin-top:4px;text-align:left}
 .code-card{margin-bottom:8px}
 .trip-code{font-size:30px;font-weight:700;letter-spacing:3px;direction:ltr;text-align:center;margin:6px 0 2px}
+/* refresh button beside the update number */
+.ver-row{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:4px}
+.ver-row .ver{margin-top:0}
+.refresh-btn{width:26px;height:26px;border-radius:9px;background:rgba(255,255,255,.15);display:grid;place-items:center}
+.refresh-btn svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.refresh-btn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* sub-trip bar in the header */
+.seg-bar{display:flex;gap:6px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.seg-bar::-webkit-scrollbar{display:none}
+.seg-bar button{flex:none;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:6px 13px;font-size:13.5px;white-space:nowrap}
+.seg-bar button.on{background:#fff;color:#0b4f49;font-weight:600}
+.seg-card{border:1.5px solid var(--line);border-radius:18px;padding:8px 8px 0;margin-bottom:10px}
+.seg-card .row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.seg-head{display:flex;gap:8px;align-items:center}
+.seg-head .field{flex:1}
+.seg-head input{font-weight:600}
+.seg-head .small-btn{margin-bottom:8px}
+.seg-actions{margin:4px 0 12px}
+/* sheet close button; swiping down also closes */
+.sheet-x{position:absolute;top:10px;left:12px;width:32px;height:32px;border-radius:50%;background:var(--card);color:var(--muted);font-size:15px;display:grid;place-items:center;z-index:1}
+.sheet h2{padding-left:40px}
+@media (prefers-reduced-motion:reduce){.refresh-btn.spin svg{animation:none}}

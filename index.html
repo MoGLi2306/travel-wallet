@@ -29,7 +29,8 @@
         <button class="icon-btn" id="menuBtn" title="תפריט" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
-    <div class="ver" id="appVer"></div>
+    <div class="ver-row"><button class="refresh-btn" id="refreshBtn" aria-label="רענון וסנכרון"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button><span class="ver" id="appVer"></span></div>
+    <div class="seg-bar" id="segBar" hidden></div>
     <div class="hero">
       <small id="heroLbl">ההוצאה שלי בטיול</small>
       <div class="big num" id="heroTotal">0</div>
@@ -171,9 +172,20 @@
     <div class="field"><label>מטבע מקומי (ברירת מחדל)</label><select id="tLocal"></select></div>
   </div>
   <div class="field"><label>מדינה (ברירת מחדל להוצאות)</label><input id="tCountry" list="countryList" placeholder="ברזיל"></div>
+  <button class="menu-btn" id="tSegs">🗺️<span>חלוקה לתתי-טיולים<small>מדינות, ערים או כל חלוקה אחרת, עם סטטיסטיקה לכל חלק</small></span></button>
   <div class="field" id="tPeopleWrap"><label>חברים לטיול (מופרדים בפסיק)</label><input id="tPeople" placeholder="דנה, יוסי"></div>
   <button class="primary" id="saveTrip">שמירה</button>
   <button class="ghost" id="delTrip" hidden>מחיקת הטיול</button>
+</div>
+
+<!-- ===== Sub-trips sheet ===== -->
+<div class="sheet" id="segSheet" role="dialog" aria-label="חלקי הטיול">
+  <div class="grab"></div>
+  <h2>🗺️ חלקי הטיול</h2>
+  <div class="note">כל הוצאה נכנסת לחלק לפי התאריך שלה. בפס שמתחת לשם הטיול בוחרים חלק, או "כל הטיול".</div>
+  <div id="segList"></div>
+  <div class="row2 seg-actions"><button class="small-btn alt" id="segAdd">＋ חלק חדש</button><button class="small-btn alt" id="segAuto">🌎 לפי מדינות</button></div>
+  <button class="primary" id="segSave">שמירה</button>
 </div>
 
 <!-- ===== Category budgets sheet ===== -->
@@ -289,6 +301,7 @@
 <script src="js/form.js"></script>
 <script src="js/quickadd.js"></script>
 <script src="js/trips.js"></script>
+<script src="js/segments.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/tripcode.js"></script>

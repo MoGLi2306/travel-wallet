@@ -4,10 +4,10 @@ const F = { q:"", period:"all", from:"", to:"", cat:"", person:"", pay:"" };
 
 const fmt0 = (v, c) => fmt(Math.round(v), c); // the stats strip has room for whole numbers only
 function render(){
-  const t = trip(), st = stats(t);
-  $("#tripSel").innerHTML = S.trips.map(x => `<option value="${x.id}" ${x.id===t.id?"selected":""}>${esc(x.name)}</option>`).join("") + `<option value="__new">＋ טיול חדש…</option>`;
+  const T = trip(), t = viewOf(T), st = stats(t); // t: the whole trip or the chosen part (read only), T: the saved trip
+  $("#tripSel").innerHTML = S.trips.map(x => `<option value="${x.id}" ${x.id===T.id?"selected":""}>${esc(x.name)}</option>`).join("") + `<option value="__new">＋ טיול חדש…</option>`;
 
-  $("#heroLbl").textContent = t.budgetMode === "group" ? "הוצאות הקבוצה בטיול" : "ההוצאה שלי בטיול";
+  $("#heroLbl").textContent = (t.budgetMode === "group" ? "הוצאות הקבוצה ב" : "ההוצאה שלי ב") + (t.seg ? t.seg.name : "טיול");
   $("#heroTotal").textContent = fmt(st.total);
   const bar = $("#heroBar");
   if (t.budget > 0){
@@ -18,9 +18,9 @@ function render(){
     if (st.tdays && st.elapsed){ mark.hidden = false; mark.style.insetInlineStart = (st.elapsed / st.tdays * 100) + "%"; } else mark.hidden = true;
     $("#heroSub").textContent = pct > 100 ? `חריגה של ${fmt(st.total - t.budget)} מעל התקציב (${fmt(t.budget)})`
       : `נשארו ${fmt(t.budget - st.total)} מתוך ${fmt(t.budget)} (${Math.round(pct)}% נוצל)`;
-  } else { bar.hidden = true; $("#heroSub").textContent = "עוד לא הוגדר תקציב. אפשר לקבוע אותו בעיפרון למעלה"; }
+  } else { bar.hidden = true; $("#heroSub").textContent = t.seg ? "אין תקציב לחלק הזה. אפשר לקבוע אותו ב-✏️ שבפס החלקים" : "עוד לא הוגדר תקציב. אפשר לקבוע אותו בעיפרון למעלה"; }
   $("#daysLine").innerHTML = st.tdays
-    ? `<span>${heDate(t.start,{day:"numeric",month:"short"})} – ${heDate(t.end,{day:"numeric",month:"short",year:"numeric"})}</span><span>${st.now < t.start ? `עוד ${dayDiff(st.now,t.start)} ימים לטיול` : st.inTrip ? `יום ${st.elapsed} מתוך ${st.tdays}` : "הטיול הסתיים"}</span>` : "";
+    ? `<span>${heDate(t.start,{day:"numeric",month:"short"})} – ${heDate(t.end,{day:"numeric",month:"short",year:"numeric"})}</span><span>${st.now < t.start ? `עוד ${dayDiff(st.now,t.start)} ימים ${t.seg ? "ל" + t.seg.name : "לטיול"}` : st.inTrip ? `יום ${st.elapsed} מתוך ${st.tdays}` : t.seg ? "החלק הזה הסתיים" : "הטיול הסתיים"}</span>` : "";
 
   if (st.leftToday !== null){
     const pre = st.now < t.start;
@@ -36,7 +36,7 @@ function render(){
   $("#c2").className = "val num " + (st.dailyBudget ? (st.avg > st.dailyBudget ? "neg" : "pos") : "");
   $("#c2h").textContent = st.dailyBudget ? `יעד ${fmt0(st.dailyBudget)}` : st.elapsed ? `${st.elapsed} ימים` : "";
 
-  const b = balances(t), me = b.me || 0;
+  const b = balances(T), me = b.me || 0; // debts are always for the whole trip
   if (others(t).length){
     const one = others(t).length === 1 ? others(t)[0].name : "";
     $("#c3l").textContent = Math.abs(me) < .01 ? "יתרה בקבוצה" : me > 0 ? (one ? `${one} חייב לי` : "חייבים לי") : (one ? `חייב ל${one}` : "אני חייב");
@@ -44,21 +44,21 @@ function render(){
     $("#c3h").textContent = Math.abs(me) < .01 ? "אתם מאוזנים" : "לסגירת חשבון";
   } else { $("#c3l").textContent = "הקבוצה"; $("#c3").textContent = "רק אני"; $("#c3").className = "val"; $("#c3h").textContent = ""; }
 
-  const unpaid = t.expenses.filter(e => isExp(e) && e.paid === "unpaid");
+  const unpaid = T.expenses.filter(e => isExp(e) && e.paid === "unpaid");
   $("#c4").textContent = fmt0(sum(unpaid, e => sh(e).paid.me || 0));
   const nextDue = unpaid.map(e => e.due).filter(Boolean).sort()[0];
   $("#c4h").textContent = unpaid.length ? `${unpaid.length} חיובים` : "הכל ירד ✓";
 
-  const cash = cashBalances(t);
+  const cash = cashBalances(T);
   $("#cashCard").hidden = !cash;
   if (cash) $("#cashList").innerHTML = Object.entries(cash).map(([c,v]) => `<b class="num ${v < 0 ? "neg" : ""}">${fmt(v,c)}</b>`).join("");
 
-  if (!qaHintUser) $("#qaHint").hidden = !!t.expenses.length;
+  if (!qaHintUser) $("#qaHint").hidden = !!T.expenses.length;
   $("#qa").placeholder = `הוספה מהירה: קפה 15 ${curName(t.local) || t.local}${others(t)[0] ? " " + others(t)[0].name + " שילם" : ""}`;
-  renderFavs(t); renderFilters(t); renderApBanner(t); renderCcBanner(t); renderFeed(t, st); if (typeof setSyncIcon === "function") setSyncIcon();
+  renderSegBar(T); renderFavs(T); renderFilters(T); renderApBanner(T); renderCcBanner(T); renderFeed(t, st); if (typeof setSyncIcon === "function") setSyncIcon();
   if (tab === "stats") renderStats(t, st);
-  if (tab === "group") renderGroup(t);
-  if (tab === "map") renderMap(t);
+  if (tab === "group") renderGroup(T);
+  if (tab === "map") renderMap(T);
 }
 
 /* ---------- favourites: one tap re-adds a frequent expense ---------- */
@@ -155,7 +155,7 @@ function renderFeed(t, st){
     $("#clearF").onclick = () => { Object.assign(F,{q:"",period:"all",from:"",to:"",cat:"",person:"",pay:""}); $("#q").value=""; render(); };
   } else rb.hidden = true;
 
-  if (!t.expenses.length){ $("#feed").innerHTML = `<div class="empty">🧳<br>עוד אין הוצאות בטיול הזה.<br>כתוב משהו בהוספה המהירה, או לחץ על "＋ הוצאה".</div>`; return; }
+  if (!t.expenses.length){ $("#feed").innerHTML = t.seg ? `<div class="empty">🗺️<br>אין הוצאות בתאריכים של ${esc(t.seg.name)}</div>` : `<div class="empty">🧳<br>עוד אין הוצאות בטיול הזה.<br>כתוב משהו בהוספה המהירה, או לחץ על "＋ הוצאה".</div>`; return; }
   if (!list.length){ $("#feed").innerHTML = `<div class="empty">לא נמצאו הוצאות שמתאימות לסינון</div>`; return; }
   const by = {};
   list.sort((a,b) => b.date.localeCompare(a.date) || (b.createdAt||0)-(a.createdAt||0)).forEach(e => (by[e.date] = by[e.date] || []).push(e));
