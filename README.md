@@ -20,7 +20,7 @@ npx serve .        # or: python -m http.server 8765
 index.html             markup only: header, tabs, every bottom sheet; loads the files below in order
 css/app.css            all styles; colors are CSS variables at the top (:root and [data-theme=dark])
 config.js              Firebase project id + web API key (public by design; access is limited by rules)
-sw.js                  offline cache (service worker)
+sw.js                  offline cache (service worker); our own files always ask the server first, so updates arrive at once
 manifest.webmanifest   install name and icons
 icon*.png, icon.svg    app icons
 js/
@@ -78,5 +78,5 @@ js/
 
 1. Raise `APP_VERSION` and `APP_DATE` in `js/version.js`. The app shows them at the top, so the user can see which update is running.
 2. If you added a file, add a `<script>` tag for it in `index.html` (at the right position in the order) and add it to `SHELL` in `sw.js`.
-3. Raise `CACHE` in `sw.js` to the same number (`travel-wallet-v18` becomes `v19`), or phones keep showing the old version.
+3. Raise `CACHE` in `sw.js` to the same number (`travel-wallet-v19` becomes `v20`), or phones keep showing the old version.
 4. Commit and push to `main`. GitHub Pages is live in about a minute.
